@@ -16,10 +16,15 @@ struct CategoryActionsSection: View {
             } else {
                 Button("Archivar categoría", systemImage: "archivebox") { confirmsArchive = true }
             }
-            NavigationLink {
-                CategoryDeletionScreen(store: store, category: category, onComplete: onComplete)
-            } label: {
-                Label("Eliminar definitivamente", systemImage: "trash").foregroundStyle(.red)
+            if store.hasDeletionDependencies(category.id) {
+                Text("El historial o las subcategorías impiden la eliminación definitiva.")
+                    .font(.footnote)
+            } else {
+                NavigationLink {
+                    CategoryDeletionScreen(store: store, category: category, onComplete: onComplete)
+                } label: {
+                    Label("Eliminar definitivamente", systemImage: "trash").foregroundStyle(.red)
+                }
             }
             if let error { Text(error).foregroundStyle(.red) }
         }

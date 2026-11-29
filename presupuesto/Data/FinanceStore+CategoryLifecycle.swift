@@ -1,26 +1,23 @@
 import Foundation
 
 enum CategoryLifecycleError: LocalizedError {
-    case archivedCategory, invalidDestination
+    case archivedCategory, hasDependencies
 
     var errorDescription: String? {
         switch self {
         case .archivedCategory: "Restaura la categoría antes de asignarle nuevos movimientos o presupuestos."
-        case .invalidDestination: "Elige una categoría activa del mismo tipo, sin subcategorías y fuera del grupo que vas a eliminar."
+        case .hasDependencies: "Solo se pueden eliminar categorías sin movimientos, presupuestos ni subcategorías. Archívala para conservar su historial."
         }
     }
 }
 
 extension FinanceStore {
-    func affectedCategories(_ id: UUID) -> [FinanceCategory] {
-        let ids = categoryIDs(including: id)
-        return data.categories.filter { ids.contains($0.id) }
+    func hasDirectHistory(_ id: UUID) -> Bool {
+        data.movements.contains { $0.categoryID == id } || data.budgets.contains { $0.categoryID == id }
     }
 
-    func deletionDestinations(for id: UUID) -> [FinanceCategory] {
-        guard let source = category(id) else { return [] }
-        let excluded = categoryIDs(including: id)
-        return selectableCategories(kind: source.kind).filter { !excluded.contains($0.id) }
+    func hasDeletionDependencies(_ id: UUID) -> Bool {
+        hasDirectHistory(id) || !children(of: id).isEmpty
     }
 
     func archiveCategory(id: UUID, now: Date = Date()) throws {
@@ -60,24 +57,10 @@ extension FinanceStore {
         }
     }
 
-    func deleteCategory(id: UUID, destinationID: UUID? = nil) throws {
+    func deleteCategory(id: UUID) throws {
         guard category(id) != nil else { throw FinanceStoreError.invalidCategory }
-        let ids = categoryIDs(including: id)
-        let hasMovements = data.movements.contains { ids.contains($0.categoryID) }
-        if hasMovements {
-            guard let destinationID, deletionDestinations(for: id).contains(where: { $0.id == destinationID }) else {
-                throw CategoryLifecycleError.invalidDestination
-            }
-        }
-        try commit { data in
-            if let destinationID {
-                for index in data.movements.indices where ids.contains(data.movements[index].categoryID) {
-                    data.movements[index].categoryID = destinationID
-                }
-            }
-            data.budgets.removeAll { ids.contains($0.categoryID) }
-            data.categories.removeAll { ids.contains($0.id) }
-        }
+        guard !hasDeletionDependencies(id) else { throw CategoryLifecycleError.hasDependencies }
+        try commit { $0.categories.removeAll { $0.id == id } }
     }
 
     func budgetCategories(in month: Date, parentID: UUID? = nil, kind: MovementKind) -> [FinanceCategory] {

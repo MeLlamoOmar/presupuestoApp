@@ -47,10 +47,10 @@ La ejecución final en macOS cubre **765 de 893 líneas ejecutables (85.67%)** d
 
 ## Comportamientos caracterizados que requieren decisión
 
-- **Integridad referencial:** el repositorio y la importación admiten movimientos cuyo `categoryID` no existe. Se incluyen en totales, pero carecen de categoría. Posible bug de validación de datos importados; la prueba reproduce y conserva el comportamiento actual.
+- **Integridad referencial (fase 2):** una referencia inválida bloquea la carga, importación o escritura. Las pruebas comprueban la conservación del JSON y del último estado válido.
 - **Moneda desconocida:** `BudgetRule.currency` interpreta códigos desconocidos, por ejemplo `EUR`, como DOP. Podría ocultar datos incompatibles. La prueba registra el fallback existente sin cambiarlo.
 - **Entrada incompleta:** `Money.parse` acepta `1.` y `1,` como 1. Es una decisión de validación pendiente, no un defecto confirmado.
-- **Eliminación e historial:** eliminar una categoría borra también sus presupuestos históricos, conservando sus movimientos mediante traslado. Es el comportamiento actual documentado; las pruebas lo hacen explícito.
+- **Eliminación e historial (fase 2):** cualquier movimiento, regla de presupuesto o subcategoría impide la eliminación. El traslado a «General» al crear una subcategoría requiere autorización explícita.
 - **Redondeo por quincena:** el total mensual suma las conversiones ya redondeadas de cada mitad. Puede diferir de convertir la suma de los importes originales; las pruebas protegen esa regla actual.
 
 ## Límites y mantenimiento
@@ -60,3 +60,7 @@ No se prueban vistas, navegación, inicialización de la app, formato visual loc
 Como las fuentes se compilan dentro del módulo de pruebas, estos tests no validan el enlace o la integración del módulo de la app: verifica también su compilación. No existe una API de presupuesto disponible; el caso correspondiente compara `assignedExpense - actualExpense` mediante `budgetSummary`, sin añadir APIs al dominio.
 
 El error de permiso registrado por SwiftData durante la prueba de solo lectura es intencional. Se exige que la operación lance un error y que el snapshot anterior y los datos persistidos permanezcan intactos.
+
+## Recuperación de datos inconsistentes
+
+Si la carga informa de identificadores duplicados o referencias inválidas, cierra la app. Conserva una copia completa de la carpeta MisFinanzas, incluidos finanzas.json, finanzas.store y sus archivos auxiliares. Trabaja sobre otra copia. Identifica las relaciones por UUID y contrástalas con una copia anterior o con el titular de los datos. Un nombre coincidente no basta para identificar una categoría. Documenta y autoriza cada corrección antes de aplicarla. Verifica movimientos, importes, presupuestos, tasas históricas y totales por mes antes de restaurar la copia reparada. Conserva siempre el original.

@@ -13,6 +13,7 @@ struct CategoryEditor: View {
     @State private var error: String?
     @State private var loaded = false
     @State private var appearance = CategoryAppearance()
+    @State private var transferHistory = false
     @State private var customizesAppearance = true
     @FocusState private var isNameFocused: Bool
 
@@ -53,9 +54,9 @@ struct CategoryEditor: View {
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 if category == nil, let parentID,
-                   store.data.movements.contains(where: { $0.categoryID == parentID }) ||
-                   store.data.budgets.contains(where: { $0.categoryID == parentID }) {
+                   store.hasDirectHistory(parentID) {
                     Section {
+                        Toggle("Autorizar traslado a General", isOn: $transferHistory)
                         Label("El historial y los presupuestos existentes pasarán a una subcategoría «General». La categoría principal mostrará la suma del grupo.", systemImage: "info.circle")
                             .font(.callout)
                     }
@@ -104,6 +105,7 @@ struct CategoryEditor: View {
     }
 
     private func chooseParent(_ id: UUID?) {
+        transferHistory = false
         parentID = id
         preferredCurrency = id.flatMap { store.category($0)?.preferredCurrency } ?? .dop
         if let parent = id.flatMap({ store.category($0) }) {
@@ -124,7 +126,8 @@ struct CategoryEditor: View {
             } else {
                 try store.createCategory(name: name, kind: kind, parentID: parentID,
                                          preferredCurrency: preferredCurrency,
-                                         appearance: appearance, inheritsAppearance: !customizesAppearance)
+                                         appearance: appearance, inheritsAppearance: !customizesAppearance,
+                                         transferHistoryToGeneral: transferHistory)
             }
             dismiss()
         } catch {

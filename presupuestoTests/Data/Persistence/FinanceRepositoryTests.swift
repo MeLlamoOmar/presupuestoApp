@@ -6,6 +6,46 @@ import Testing
 @MainActor
 struct FinanceRepositoryTests {
     @Test
+    func inconsistentExistingStoreBlocksWritesAndRetainsOriginalRecords() throws {
+        let fixture = try FinanceTestFixture()
+        let missingCategory = UUID()
+        let movement = Movement(kind: .expense, amount: 15, date: TestDates.storeDate(),
+                                categoryID: missingCategory, note: "Histórico")
+        let context = ModelContext(fixture.container)
+        context.insert(StoredMovement(value: movement, position: 0))
+        try context.save()
+
+        let reopened = FinanceStore(repository: FinanceRepository(container: fixture.container))
+        #expect(reopened.loadError != nil)
+        #expect(throws: (any Error).self) { try reopened.setExchangeRate(60) }
+        let verification = ModelContext(fixture.container)
+        #expect(try verification.fetch(FetchDescriptor<StoredMovement>()).map(\.value) == [movement])
+        #expect(try verification.fetchCount(FetchDescriptor<StoredExchangeRate>()) == 0)
+    }
+
+    @Test(arguments: ["missing parent", "self", "cycle", "grandchild", "wrong kind", "archived parent",
+                      "missing budget category", "wrong movement kind"])
+    func rejectsBrokenRelationships(problem: String) throws {
+        let fixture = try FinanceTestFixture()
+        let parent = try fixture.category()
+        let child = try fixture.category("Hijo", parentID: parent.id)
+        let before = fixture.store.data
+        var invalid = before
+        switch problem {
+        case "missing parent": invalid.categories[1].parentID = UUID()
+        case "self": invalid.categories[0].parentID = parent.id
+        case "cycle": invalid.categories[0].parentID = child.id
+        case "grandchild": invalid.categories.append(.init(name: "Nieto", kind: .expense, symbol: "tag", parentID: child.id))
+        case "wrong kind": invalid.categories[1].kind = .income
+        case "archived parent": invalid.categories[0].archivedAt = TestDates.storeDate()
+        case "missing budget category": invalid.budgets.append(.init(categoryID: UUID(), month: TestDates.storeDate(), limit: 5))
+        default: invalid.movements.append(.init(kind: .income, amount: 5, date: TestDates.storeDate(), categoryID: child.id, note: ""))
+        }
+        #expect(throws: FinancePersistenceError.self) { try fixture.repository.save(invalid) }
+        #expect(try fixture.repository.load() == before)
+    }
+
+    @Test
     func roundTripRetainsEveryFinancialFieldAndArrayOrder() throws {
         let fixture = try FinanceTestFixture()
         let parent = try fixture.category("Grupo", currency: .usd)

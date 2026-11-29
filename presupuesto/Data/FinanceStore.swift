@@ -7,6 +7,7 @@ enum FinanceStoreError: LocalizedError {
     case missingExchangeRate
     case invalidBudgetAmount
     case invalidCategory
+    case transferRequiresConsent
     case invalidParentCategory
     case categoryHasSubcategories
     case emptyCategoryName
@@ -24,6 +25,8 @@ enum FinanceStoreError: LocalizedError {
             "Introduce un importe igual o mayor que cero, con hasta dos decimales, para cada quincena."
         case .invalidCategory:
             "Elige una categoría válida para este tipo de movimiento."
+        case .transferRequiresConsent:
+            "Confirma el traslado del historial a General antes de crear la subcategoría."
         case .invalidParentCategory:
             "Elige una categoría principal del mismo tipo. Solo se permite un nivel de subcategorías."
         case .categoryHasSubcategories:
@@ -46,6 +49,8 @@ final class FinanceStore {
         self.repository = repository
         do {
             data = try repository.load(legacyURL: legacyURL)
+        } catch let error as FinancePersistenceError {
+            loadError = error.localizedDescription
         } catch {
             loadError = "No se pudieron abrir o importar tus datos. Cierra y vuelve a abrir la app. Tus registros guardados no se han reemplazado."
         }
@@ -96,7 +101,7 @@ final class FinanceStore {
     func createCategory(name: String, kind: MovementKind, parentID: UUID? = nil,
                         preferredCurrency: BudgetCurrency? = nil,
                         appearance: CategoryAppearance = CategoryAppearance(),
-                        inheritsAppearance: Bool = true) throws -> FinanceCategory {
+                        inheritsAppearance: Bool = true, transferHistoryToGeneral: Bool = false) throws -> FinanceCategory {
         let parent: FinanceCategory?
         if let parentID {
             guard let candidate = category(parentID), candidate.parentID == nil, !candidate.isArchived,
@@ -111,10 +116,8 @@ final class FinanceStore {
                                       parentID: parentID, preferredCurrencyCode: currency.rawValue,
                                       colorCode: appearance.color.rawValue,
                                       inheritsAppearance: parentID != nil && inheritsAppearance)
-        let needsGeneral = parent.map { parent in
-            data.movements.contains { $0.categoryID == parent.id } ||
-            data.budgets.contains { $0.categoryID == parent.id }
-        } ?? false
+        let needsGeneral = parent.map { hasDirectHistory($0.id) } ?? false
+        guard !needsGeneral || transferHistoryToGeneral else { throw FinanceStoreError.transferRequiresConsent }
         try commit {
             $0.categories.append(created)
             if let parent, needsGeneral {

@@ -13,7 +13,7 @@ struct FinanceStorePersistenceFailureTests {
         try fixture.store.saveMovement(movement)
         let before = fixture.store.data
 
-        // Categories synchronize first; duplicate movement IDs then force failure.
+        // Invalid snapshots must never be published or persisted.
         #expect(throws: FinancePersistenceError.self) {
             try fixture.store.commit {
                 $0.categories[0].name = "No debe persistir"
@@ -34,7 +34,9 @@ struct FinanceStorePersistenceFailureTests {
         defer { try? FileManager.default.removeItem(at: directory) }
         let url = directory.appendingPathComponent("readonly.store")
         let category = FinanceCategory(name: "Original", kind: .expense, symbol: "tag")
-        let original = FinanceData(categories: [category])
+        let original = FinanceData(categories: [category], budgets: [
+            BudgetRule(categoryID: category.id, month: TestDates.storeDate(), limit: 100)
+        ])
         do {
             let writable = try FinancePersistence.makeContainer(url: url)
             let repository = FinanceRepository(container: writable)
@@ -50,7 +52,7 @@ struct FinanceStorePersistenceFailureTests {
         #expect(store.loadError == nil)
         #expect(before == original)
         #expect(throws: (any Error).self) {
-            try store.renameCategory(id: category.id, name: "No guardar")
+            try store.archiveCategory(id: category.id, now: TestDates.storeDate())
         }
 
         #expect(store.data == before)

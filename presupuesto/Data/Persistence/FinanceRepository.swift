@@ -1,8 +1,19 @@
 import Foundation
 import SwiftData
 
-enum FinancePersistenceError: Error {
-    case duplicateIdentifiers
+enum FinancePersistenceError: LocalizedError {
+    case duplicateIdentifiers, invalidHierarchy, invalidMovementCategory, invalidBudgetCategory
+
+    var errorDescription: String? {
+        let reason: String
+        switch self {
+        case .duplicateIdentifiers: reason = "Hay identificadores duplicados."
+        case .invalidHierarchy: reason = "La jerarquía de categorías es inconsistente."
+        case .invalidMovementCategory: reason = "Un movimiento tiene una categoría incompatible o inexistente."
+        case .invalidBudgetCategory: reason = "Un presupuesto tiene una categoría inexistente."
+        }
+        return reason + " Se ha bloqueado la escritura. Conserva una copia de tus datos para su recuperación."
+    }
 }
 
 @MainActor
@@ -25,7 +36,9 @@ final class FinanceRepository {
                 context.insert(FinanceInitialization())
                 try context.save()
             }
-            return try snapshot(context)
+            let loaded = try snapshot(context)
+            try validate(loaded)
+            return loaded
         } catch {
             context.rollback()
             throw error
@@ -54,7 +67,32 @@ final class FinanceRepository {
         )
     }
 
+    private func validate(_ data: FinanceData) throws {
+        var categories: [UUID: FinanceCategory] = [:]
+        for category in data.categories {
+            guard categories.updateValue(category, forKey: category.id) == nil else {
+                throw FinancePersistenceError.duplicateIdentifiers
+            }
+        }
+        guard Set(data.movements.map(\.id)).count == data.movements.count,
+              Set(data.budgets.map(\.id)).count == data.budgets.count else {
+            throw FinancePersistenceError.duplicateIdentifiers
+        }
+        for child in data.categories {
+            guard let parentID = child.parentID else { continue }
+            guard let parent = categories[parentID], parent.parentID == nil, parent.kind == child.kind,
+                  !parent.isArchived || child.isArchived else { throw FinancePersistenceError.invalidHierarchy }
+        }
+        for movement in data.movements where categories[movement.categoryID]?.kind != movement.kind {
+            throw FinancePersistenceError.invalidMovementCategory
+        }
+        for budget in data.budgets where categories[budget.categoryID] == nil {
+            throw FinancePersistenceError.invalidBudgetCategory
+        }
+    }
+
     private func synchronize(_ next: FinanceData, context: ModelContext) throws {
+        try validate(next)
         try synchronize(next.categories, as: StoredCategory.self, context: context)
         try synchronize(next.movements, as: StoredMovement.self, context: context)
         try synchronize(next.budgets, as: StoredBudgetRule.self, context: context)
@@ -70,12 +108,11 @@ final class FinanceRepository {
         }
     }
 
-    // Diff by stable UUID so a single edit doesn't rewrite the entire database.
+    // Bulk synchronization keeps explicit snapshot order for imports and fixtures.
     private func synchronize<Record: FinanceRecord>(_ values: [Record.Value],
                                                     as type: Record.Type,
                                                     context: ModelContext) throws {
         let ids = Set(values.map(\.id))
-        guard ids.count == values.count else { throw FinancePersistenceError.duplicateIdentifiers }
         let records = try context.fetch(FetchDescriptor<Record>())
         var existing: [UUID: Record] = [:]
         for record in records {

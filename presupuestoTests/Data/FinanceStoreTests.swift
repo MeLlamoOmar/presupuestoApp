@@ -94,7 +94,14 @@ struct FinanceStoreTests {
                                     firstHalfAmount: 100, secondHalfAmount: 200)
         let budgetID = fixture.store.data.budgets.first?.id
 
-        _ = try fixture.category("Nuevo", parentID: parent.id)
+        let before = fixture.store.data
+        #expect(throws: FinanceStoreError.transferRequiresConsent) {
+            _ = try fixture.category("Nuevo", parentID: parent.id)
+        }
+        #expect(try fixture.repository.load() == before)
+        #expect(fixture.store.data == before)
+        _ = try fixture.store.createCategory(name: "Nuevo", kind: .expense, parentID: parent.id,
+                                             transferHistoryToGeneral: true)
         let general = try #require(fixture.store.children(of: parent.id).first { $0.name == "General" })
 
         #expect(fixture.store.data.movements.first?.id == movement.id)
@@ -134,11 +141,11 @@ struct FinanceStoreTests {
         let category = try fixture.category()
         let low = UUID(uuidString: "00000000-0000-0000-0000-000000000001")!
         let high = UUID(uuidString: "00000000-0000-0000-0000-000000000002")!
-        var movement = fixture.movement(category: category)
-        movement.id = high
-        try fixture.store.saveMovement(movement)
-        movement.id = low
-        try fixture.store.saveMovement(movement)
+        for id in [high, low] {
+            let movement = Movement(id: id, kind: .expense, amount: 10, date: TestDates.storeDate(),
+                                    categoryID: category.id, note: "")
+            try fixture.store.saveMovement(movement)
+        }
         let ordered = fixture.store.movements(in: TestDates.storeDate()).map(\.id)
         #expect(ordered == [low, high])
     }

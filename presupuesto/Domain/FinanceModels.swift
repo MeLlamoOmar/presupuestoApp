@@ -7,7 +7,7 @@ nonisolated enum MovementKind: String, Codable, CaseIterable, Identifiable {
 }
 
 nonisolated struct FinanceCategory: Identifiable, Codable, Equatable {
-    var id = UUID()
+    private(set) var id = UUID()
     var name: String
     var kind: MovementKind
     var symbol: String
@@ -26,7 +26,7 @@ nonisolated struct FinanceCategory: Identifiable, Codable, Equatable {
 }
 
 nonisolated struct Movement: Identifiable, Codable, Equatable {
-    var id = UUID()
+    private(set) var id = UUID()
     var kind: MovementKind
     var amount: Decimal
     var date: Date
@@ -35,7 +35,7 @@ nonisolated struct Movement: Identifiable, Codable, Equatable {
 }
 
 nonisolated struct BudgetRule: Identifiable, Codable, Equatable {
-    var id = UUID()
+    private(set) var id = UUID()
     var categoryID: UUID
     var month: Date
     var limit: Decimal

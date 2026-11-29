@@ -103,48 +103,35 @@ struct FinanceStoreCategoryLifecycleTests {
         #expect(fixture.store.category(sibling.id)?.isArchived == true)
     }
 
-    @Test
-    func deletingGroupRequiresValidDestinationAndPreservesMovementDetails() throws {
+    @Test(arguments: ["movement", "budget", "child", "archived child"])
+    func dependentCategoryCannotBeDeleted(dependency: String) throws {
         let fixture = try FinanceTestFixture()
-        let parent = try fixture.category("Grupo")
-        let child = try fixture.category("Hijo", parentID: parent.id)
-        let destination = try fixture.category("Destino")
-        let wrongKind = try fixture.category("Ingreso", kind: .income)
-        let archived = try fixture.category("Archivada")
-        try fixture.store.archiveCategory(id: archived.id, now: TestDates.storeDate())
-        let movement = fixture.movement(category: child, amount: decimal("12.34"), note: "Historial")
-        try fixture.store.saveMovement(movement)
-        try fixture.store.setBudget(categoryID: child.id, month: TestDates.storeDate(),
-                                    firstHalfAmount: 10, secondHalfAmount: 20)
-        let before = fixture.store.data
-
-        for invalid in [nil, child.id, parent.id, wrongKind.id, archived.id, UUID()] as [UUID?] {
-            #expect(throws: CategoryLifecycleError.self) {
-                try fixture.store.deleteCategory(id: parent.id, destinationID: invalid)
+        let parent = try fixture.category()
+        switch dependency {
+        case "movement":
+            try fixture.store.saveMovement(fixture.movement(category: parent))
+        case "budget":
+            try fixture.store.setBudget(categoryID: parent.id, month: TestDates.storeDate(),
+                                        firstHalfAmount: 1, secondHalfAmount: 2)
+        default:
+            let child = try fixture.category("Hijo", parentID: parent.id)
+            if dependency == "archived child" {
+                try fixture.store.archiveCategory(id: child.id, now: TestDates.storeDate())
             }
-            #expect(fixture.store.data == before)
         }
-        try fixture.store.deleteCategory(id: parent.id, destinationID: destination.id)
-
-        var expected = movement
-        expected.categoryID = destination.id
-        #expect(fixture.store.data.movements == [expected])
-        #expect(fixture.store.category(parent.id) == nil)
-        #expect(fixture.store.category(child.id) == nil)
-        #expect(fixture.store.data.budgets.isEmpty) // Current behavior also removes historical rules.
-        #expect(try fixture.repository.load() == fixture.store.data)
+        let before = fixture.store.data
+        #expect(throws: CategoryLifecycleError.hasDependencies) { try fixture.store.deleteCategory(id: parent.id) }
+        #expect(fixture.store.data == before)
+        #expect(try fixture.repository.load() == before)
     }
 
-    @Test
-    func budgetOnlyCategoryCanBeDeletedWithoutDestination() throws {
+    @Test(arguments: [true, false])
+    func emptyCategoryCanBeDeleted(archived: Bool) throws {
         let fixture = try FinanceTestFixture()
         let category = try fixture.category()
-        try fixture.store.setBudget(categoryID: category.id, month: TestDates.storeDate(),
-                                    firstHalfAmount: 10, secondHalfAmount: 20)
-
+        if archived { try fixture.store.archiveCategory(id: category.id, now: TestDates.storeDate()) }
         try fixture.store.deleteCategory(id: category.id)
-
-        #expect(fixture.store.data.categories.isEmpty)
-        #expect(fixture.store.data.budgets.isEmpty)
+        #expect(fixture.store.category(category.id) == nil)
+        #expect(try fixture.repository.load().categories.isEmpty)
     }
 }

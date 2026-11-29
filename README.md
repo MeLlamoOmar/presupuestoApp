@@ -12,7 +12,8 @@ Está pensada para llevar las finanzas en pesos dominicanos (DOP), incluyendo ga
 - **Presupuestos en dólares:** importes en USD convertidos a DOP con una tasa configurada manualmente en Ajustes. Cada presupuesto conserva la tasa con la que se guardó; los movimientos se registran en pesos.
 - **Categorías y subcategorías:** organización con un nivel de subcategorías, moneda preferida, iconos de SF Symbols y una paleta de 12 colores. Las subcategorías pueden heredar la apariencia del grupo o personalizarla.
 - **Archivo y restauración:** las categorías archivadas conservan su historial y el presupuesto del mes actual. Sus presupuestos dejan de repetirse desde el próximo mes; restaurarlas no reactiva los presupuestos cerrados.
-- **Eliminación de categorías:** si tienen movimientos, es obligatorio trasladarlos a una categoría activa del mismo tipo. La eliminación de una categoría principal incluye sus subcategorías y elimina los presupuestos asociados, también los históricos, después de confirmar.
+- **Eliminación de categorías:** solo se pueden eliminar categorías vacías, sin movimientos, reglas de presupuesto ni subcategorías, incluidas las archivadas. Para dejar de usar una categoría con historial, archívala.
+- **Traslado explícito:** al añadir una subcategoría a una categoría con registros directos, debes autorizar su traslado a «General». Cancelar conserva las asignaciones originales.
 - **Guardado local:** los registros se almacenan en el dispositivo mediante SwiftData.
 
 ## Tecnología y organización

@@ -66,8 +66,8 @@ struct LegacyFinanceImporterTests {
         #expect(!FileManager.default.fileExists(atPath: missing.path))
     }
 
-    @Test("Caracterización: el repositorio admite referencias de categoría inexistentes")
-    func legacyOrphanMovementIsCurrentlyLoadedWithoutReferentialValidation() throws {
+    @Test
+    func orphanMovementBlocksImportAndPreservesSource() throws {
         let directory = try temporaryDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
         let url = directory.appendingPathComponent("finanzas.json")
@@ -75,10 +75,11 @@ struct LegacyFinanceImporterTests {
                                 categoryID: UUID(), note: "Huérfano")
         try JSONEncoder().encode(FinanceData(movements: [movement])).write(to: url)
         let container = try FinancePersistence.makeContainer(inMemory: true)
-        let loaded = try FinanceRepository(container: container).load(legacyURL: url)
-        let store = FinanceStore(repository: FinanceRepository(container: container))
-        #expect(loaded.movements == [movement])
-        #expect(store.category(movement.categoryID) == nil)
-        #expect(store.total(.expense, in: TestDates.storeDate()) == 10)
+        let original = try Data(contentsOf: url)
+        let store = FinanceStore(repository: FinanceRepository(container: container), legacyURL: url)
+        #expect(store.loadError != nil)
+        #expect(throws: (any Error).self) { try store.setExchangeRate(60) }
+        #expect(try Data(contentsOf: url) == original)
+        #expect(try ModelContext(container).fetchCount(FetchDescriptor<FinanceInitialization>()) == 0)
     }
 }
