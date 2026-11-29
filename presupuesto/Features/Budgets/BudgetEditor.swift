@@ -31,7 +31,7 @@ struct BudgetEditor: View {
                     Text(store.categoryTitle(category.id)).font(.headline)
                     Text(category.kind == .income ? "Ingresos esperados" : "Gastos asignados")
                         .font(.subheadline).foregroundStyle(.secondary)
-                    Text(month, format: .dateTime.month(.wide).year())
+                    Text(month, format: MonthCalendar.monthFormat)
                     Picker("Moneda del presupuesto", selection: Binding(
                         get: { currency }, set: { changeCurrency($0) }
                     )) {

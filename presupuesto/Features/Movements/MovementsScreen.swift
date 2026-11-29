@@ -84,7 +84,7 @@ struct MovementsScreen: View {
             }
         } message: {
             if let deleting {
-                Text("\(Money.text(deleting.amount)) · \(store.categoryTitle(deleting.categoryID)) · \(deleting.date.formatted(date: .abbreviated, time: .omitted)). Esta acción no se puede deshacer. El presupuesto asignado se conserva.")
+                Text("\(Money.text(deleting.amount)) · \(store.categoryTitle(deleting.categoryID)) · \(deleting.date.formatted(MonthCalendar.dayFormat)). Esta acción no se puede deshacer. El presupuesto asignado se conserva.")
             }
         }
         .alert("No se pudo guardar", isPresented: Binding(

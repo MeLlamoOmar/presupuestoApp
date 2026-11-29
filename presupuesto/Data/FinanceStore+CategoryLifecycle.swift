@@ -10,7 +10,7 @@ extension FinanceStore {
     }
 
     func archiveCategory(id: UUID, now: Date = Date()) throws {
-        try commit(CategoryRules(data: data).archive(id: id, now: now, batch: UUID(), calendar: .current))
+        try commit(CategoryRules(data: data).archive(id: id, now: now, batch: UUID(), calendar: MonthCalendar.financial))
     }
 
     func restoreCategory(id: UUID) throws {

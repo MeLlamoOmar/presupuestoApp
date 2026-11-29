@@ -36,10 +36,14 @@ nonisolated struct BudgetRules {
             firstDOP = firstHalfAmount
             secondDOP = secondHalfAmount
         }
-        let start = MonthCalendar.startOfMonth(month)
+        guard let selected = YearMonth(month), let start = selected.start() else {
+            throw FinanceDomainError.invalidBudgetAmount
+        }
         let affected = data.budgets.filter {
-            $0.categoryID == categoryID && $0.month >= start &&
-                (scope == .replaceFutureRules || $0.month == start)
+            guard $0.categoryID == categoryID, let key = MonthCalendar.storedBudgetMonth($0.month) else {
+                return false
+            }
+            return key >= selected && (scope == .replaceFutureRules || key == selected)
         }
         if scope == .replaceFutureRules && !affected.isEmpty && !confirmedReplacement {
             throw FinanceDomainError.budgetReplacementRequiresConfirmation
@@ -47,13 +51,13 @@ nonisolated struct BudgetRules {
         var changes = FinanceChanges(budgets: affected.map { .delete($0.id) })
         var endsBefore: Date?
         if scope == .currentMonthOnly {
-            guard let next = MonthCalendar.addingMonths(1, to: start) else {
+            guard let nextKey = selected.addingMonths(1), let next = nextKey.start() else {
                 throw FinanceDomainError.invalidBudgetAmount
             }
             endsBefore = next
             // Preserve exactly the rule that would have applied next month, including
             // its expiration and conversion rate. Explicit rules already resume on their own.
-            if let original = effective(for: categoryID, month: next), original.month < next {
+            if let original = effective(for: categoryID, month: next), MonthCalendar.storedBudgetMonth(original.month) != nextKey {
                 changes.budgets.append(.insert(.init(id: continuationID, categoryID: categoryID, month: next,
                                                      limit: original.limit, firstHalfAmount: original.firstHalfAmount,
                                                      secondHalfAmount: original.secondHalfAmount,
@@ -71,12 +75,13 @@ nonisolated struct BudgetRules {
     }
 
     func effective(for categoryID: UUID, month: Date) -> BudgetRule? {
-        let start = MonthCalendar.startOfMonth(month)
-        var latest: BudgetRule?
-        for candidate in data.budgets where candidate.categoryID == categoryID && candidate.month <= start {
-            if Self.isNewer(candidate, than: latest) { latest = candidate }
+        guard let month = YearMonth(month) else { return nil }
+        var latest: (month: YearMonth, rule: BudgetRule)?
+        for rule in data.budgets where rule.categoryID == categoryID {
+            guard let key = MonthCalendar.storedBudgetMonth(rule.month), key <= month else { continue }
+            if latest.map({ $0.month < key }) ?? true { latest = (key, rule) }
         }
-        return latest.flatMap { Self.isActive($0, at: start) ? $0 : nil }
+        return latest.flatMap { Self.isActive($0.rule, in: month) ? $0.rule : nil }
     }
 
     func limit(for categoryIDs: Set<UUID>, month: Date, period: BudgetPeriod) -> Decimal? {
@@ -85,22 +90,19 @@ nonisolated struct BudgetRules {
     }
 
     func effectiveByCategory(in month: Date) -> [UUID: BudgetRule] {
-        let start = MonthCalendar.startOfMonth(month)
-        var latest: [UUID: BudgetRule] = [:]
-        for candidate in data.budgets where candidate.month <= start {
-            if Self.isNewer(candidate, than: latest[candidate.categoryID]) {
-                latest[candidate.categoryID] = candidate
+        guard let month = YearMonth(month) else { return [:] }
+        var latest: [UUID: (month: YearMonth, rule: BudgetRule)] = [:]
+        for rule in data.budgets {
+            guard let key = MonthCalendar.storedBudgetMonth(rule.month), key <= month else { continue }
+            if latest[rule.categoryID].map({ $0.month < key }) ?? true {
+                latest[rule.categoryID] = (key, rule)
             }
         }
         // A closed latest rule still supersedes older rules.
-        return latest.filter { Self.isActive($0.value, at: start) }
+        return latest.mapValues(\.rule).filter { Self.isActive($0.value, in: month) }
     }
 
-    private static func isNewer(_ candidate: BudgetRule, than current: BudgetRule?) -> Bool {
-        current.map { $0.month < candidate.month } ?? true
-    }
-
-    private static func isActive(_ rule: BudgetRule, at start: Date) -> Bool {
-        rule.endsBefore.map { start < $0 } ?? true
+    private static func isActive(_ rule: BudgetRule, in month: YearMonth) -> Bool {
+        rule.endsBefore.flatMap(MonthCalendar.storedBudgetMonth).map { month < $0 } ?? true
     }
 }

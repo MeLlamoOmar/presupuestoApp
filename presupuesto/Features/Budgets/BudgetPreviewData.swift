@@ -15,8 +15,8 @@ enum BudgetPreviewData {
                 return FinanceStore(unavailable: "No se pudieron preparar las categorías de ejemplo.")
             }
             let month = MonthCalendar.startOfMonth(Date())
-            guard let firstDate = Calendar.current.date(byAdding: .day, value: 4, to: month),
-                  let secondDate = Calendar.current.date(byAdding: .day, value: 19, to: month) else {
+            guard let firstDate = MonthCalendar.financial.date(byAdding: .day, value: 4, to: month),
+                  let secondDate = MonthCalendar.financial.date(byAdding: .day, value: 19, to: month) else {
                 return FinanceStore(unavailable: "No se pudieron preparar las fechas de ejemplo.")
             }
             let subscriptions = FinanceCategory(name: "Suscripciones", kind: .expense, symbol: "play.rectangle",

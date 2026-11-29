@@ -105,3 +105,13 @@ Los cambios se guardan en una sola transacción con el esquema SwiftData existen
 «Hasta la próxima regla» conserva las reglas posteriores. «Reemplazar reglas futuras» sustituye las reglas guardadas de esa categoría desde el mes elegido, previa confirmación. Un importe de cero sigue contando como planificación en su periodo.
 
 Las pruebas cubren reglas futuras inmediatas y separadas por varios meses, el paso de diciembre a enero, la recarga desde SwiftData, la confirmación, las ediciones repetidas, los periodos sin plan y la conservación del vencimiento y de la tasa de una regla histórica.
+
+## Versionado de SwiftData y calendario financiero
+
+`FinanceSchemaV1` conserva las cinco entidades, los nombres, los tipos y los atributos del esquema anterior. El contenedor usa un plan con V1 y sin etapas porque este cambio no modifica la estructura almacenada. La prueba de compatibilidad crea un archivo temporal con el inicializador anterior, lo abre con el plan actual, compara los registros y verifica que se puede guardar y reabrir. No utiliza bases de datos personales ni archivos creados por otros SDK.
+
+Al preparar V2, conserva intactas las definiciones de V1 y declara por separado las entidades que cambien. Prueba la apertura de archivos de cada versión admitida. Usa una etapa ligera para cambios compatibles y una etapa personalizada solo si debe transformarse información. Conserva la ruta del almacén y propaga los errores de apertura. Referencia de Apple sobre [esquemas y migraciones de SwiftData](https://developer.apple.com/videos/play/wwdc2025/291/).
+
+El calendario financiero es gregoriano en `America/Santo_Domingo`. Los movimientos conservan su instante `Date` y se clasifican por el día local de Santo Domingo. El día 16 a las 00:00 abre la segunda quincena. El selector y la presentación de fechas usan el mismo calendario y zona horaria. Un movimiento antiguo próximo a medianoche puede quedar en otro periodo si antes se consultaba desde una zona distinta.
+
+`YearMonth` valida año y mes, permite navegar y se usa como clave de comparación del presupuesto. SwiftData conserva `month` y `endsBefore` como fechas. Los valores nuevos representan el inicio del mes en Santo Domingo. Para leer los antiguos, la app identifica el mes de las fechas que representaban medianoche el día 1 en zonas entre UTC−12 y UTC+14. La zona original nunca se guardó. Fechas importadas que no representen ese límite y calendarios no gregorianos no se pueden interpretar con certeza. Se conservan los valores originales. Si se persisten claves explícitas en una versión futura, conviene añadirlas de forma compatible y revisar los casos ambiguos antes de sustituir las fechas.

@@ -17,10 +17,9 @@ nonisolated enum TestDates {
                                           hour: hour, minute: minute, second: second))!
     }
 
-    // Store APIs use Calendar.current internally. Construct their dates with that
-    // same calendar rather than changing process-wide locale or time-zone state.
+    // Match the financial calendar without changing the process time zone.
     static func storeDate(_ year: Int = 2024, _ month: Int = 1, _ day: Int = 1) -> Date {
-        date(year, month, day, calendar: .current)
+        date(year, month, day, calendar: MonthCalendar.financial)
     }
 }
 

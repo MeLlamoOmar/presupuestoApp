@@ -16,7 +16,7 @@ struct MovementRow: View {
                     Text(categoryTitle).font(.caption).foregroundStyle(.secondary)
                 }
                 if !movement.note.isEmpty { Text(movement.note).font(.subheadline) }
-                Text(movement.date, format: .dateTime.day().month(.abbreviated).year())
+                Text(movement.date, format: MonthCalendar.dayFormat)
                     .font(.caption).foregroundStyle(.secondary)
             }
             Spacer(minLength: 4)

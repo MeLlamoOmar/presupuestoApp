@@ -8,7 +8,7 @@ struct MonthPicker: View {
             Button("Mes anterior", systemImage: "chevron.left") { move(-1) }
                 .labelStyle(.iconOnly)
             Spacer()
-            Text(month, format: .dateTime.month(.wide).year())
+            Text(month, format: MonthCalendar.monthFormat)
                 .font(.headline).multilineTextAlignment(.center)
             Spacer()
             Button("Mes siguiente", systemImage: "chevron.right") { move(1) }
@@ -21,7 +21,6 @@ struct MonthPicker: View {
 
     private func move(_ value: Int) {
         if let next = MonthCalendar.addingMonths(value, to: month) {
-            print(next)
             month = next
         }
     }

@@ -83,7 +83,8 @@ nonisolated struct CategoryRules {
     func archive(id: UUID, now: Date, batch: UUID, calendar: Calendar) throws -> FinanceChanges {
         guard let source = category(id), !source.isArchived else { throw FinanceDomainError.invalidCategory }
         let ids = Set([id] + children(of: id).map(\.id))
-        guard let nextMonth = MonthCalendar.addingMonths(1, to: now, calendar: calendar) else {
+        guard let next = YearMonth(now, calendar: calendar)?.addingMonths(1),
+              let nextMonth = next.start(in: calendar) else {
             throw FinanceDomainError.invalidBudgetAmount
         }
         var changes = FinanceChanges()
@@ -95,9 +96,9 @@ nonisolated struct CategoryRules {
             changes.categories.append(.update(category))
         }
         for var budget in data.budgets where newlyArchived.contains(budget.categoryID) {
-            let end = min(budget.endsBefore ?? nextMonth, nextMonth)
-            if budget.endsBefore != end {
-                budget.endsBefore = end
+            let currentEnd = budget.endsBefore.flatMap(MonthCalendar.storedBudgetMonth)
+            if currentEnd.map({ next < $0 }) ?? true {
+                budget.endsBefore = nextMonth
                 changes.budgets.append(.update(budget))
             }
         }

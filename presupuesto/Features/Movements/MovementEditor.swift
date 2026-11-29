@@ -83,7 +83,7 @@ struct MovementEditor: View {
                 Button("Cancelar", role: .cancel) {}
             } message: {
                 if let movement {
-                    Text("\(Money.text(movement.amount)) · \(store.categoryTitle(movement.categoryID)) · \(movement.date.formatted(date: .abbreviated, time: .omitted)). Se eliminará el registro guardado. El presupuesto asignado se conserva.")
+                    Text("\(Money.text(movement.amount)) · \(store.categoryTitle(movement.categoryID)) · \(movement.date.formatted(MonthCalendar.dayFormat)). Se eliminará el registro guardado. El presupuesto asignado se conserva.")
                 }
             }
             .onAppear {

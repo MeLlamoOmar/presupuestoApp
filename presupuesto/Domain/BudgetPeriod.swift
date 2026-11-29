@@ -21,7 +21,7 @@ nonisolated enum BudgetPeriod: String, CaseIterable, Identifiable {
         }
     }
 
-    func interval(in month: Date, calendar: Calendar = .current) -> DateInterval? {
+    func interval(in month: Date, calendar: Calendar = MonthCalendar.financial) -> DateInterval? {
         guard let whole = calendar.dateInterval(of: .month, for: month),
               let middle = calendar.date(byAdding: .day, value: 15, to: whole.start) else {
             return nil
@@ -33,7 +33,7 @@ nonisolated enum BudgetPeriod: String, CaseIterable, Identifiable {
         }
     }
 
-    func contains(_ date: Date, in month: Date, calendar: Calendar = .current) -> Bool {
+    func contains(_ date: Date, in month: Date, calendar: Calendar = MonthCalendar.financial) -> Bool {
         guard let interval = interval(in: month, calendar: calendar) else { return false }
         // Half-open ranges assign midnight on the 16th to the second period only.
         return date >= interval.start && date < interval.end

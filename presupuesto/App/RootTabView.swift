@@ -49,6 +49,8 @@ struct RootTabView: View {
         }
         .tint(.teal)
         .environment(\.locale, Locale(identifier: "es_DO"))
+        .environment(\.calendar, MonthCalendar.financial)
+        .environment(\.timeZone, MonthCalendar.financial.timeZone)
         .sheet(isPresented: $showNew) { MovementEditor(store: store, initialDate: month) }
         .sheet(isPresented: $showCategories) { CategoriesScreen(store: store) }
         .safeAreaInset(edge: .top) {
