@@ -21,7 +21,7 @@ struct LegacyFinanceImporterTests {
         let repository = FinanceRepository(container: container)
 
         let imported = try repository.load(legacyURL: url)
-        try repository.save(FinanceData())
+        try repository.replaceSnapshot(FinanceData())
         let loadedAgain = try FinanceRepository(container: container).load(legacyURL: url)
 
         #expect(imported == data)

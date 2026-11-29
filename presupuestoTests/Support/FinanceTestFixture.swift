@@ -38,7 +38,7 @@ struct FinanceTestFixture {
         container = try FinancePersistence.makeContainer(inMemory: true)
         repository = FinanceRepository(container: container)
         _ = try repository.load()
-        try repository.save(data)
+        try repository.replaceSnapshot(data)
         store = FinanceStore(repository: repository)
         try #require(store.loadError == nil)
     }

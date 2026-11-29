@@ -6,6 +6,30 @@ import Testing
 @MainActor
 struct FinanceRepositoryTests {
     @Test
+    func targetedWritesKeepPositionsOfSurvivingRecords() throws {
+        let fixture = try FinanceTestFixture()
+        let category = try fixture.category()
+        let first = fixture.movement(category: category)
+        var second = fixture.movement(category: category)
+        let third = fixture.movement(category: category)
+        try fixture.store.saveMovement(first)
+        try fixture.store.saveMovement(second)
+        try fixture.store.deleteMovement(id: first.id)
+        second.amount = 50
+        try fixture.store.saveMovement(second)
+        try fixture.store.saveMovement(third)
+        try fixture.store.setExchangeRate(60)
+        try fixture.store.setExchangeRate(62)
+
+        let context = ModelContext(fixture.container)
+        let stored = try context.fetch(FetchDescriptor<StoredMovement>(sortBy: [SortDescriptor(\.position)]))
+        #expect(stored.map(\.position) == [1, 2])
+        #expect(stored.map(\.value) == [second, third])
+        #expect(try FinanceRepository(container: fixture.container).load() == fixture.store.data)
+        #expect(try context.fetchCount(FetchDescriptor<StoredExchangeRate>()) == 1)
+    }
+
+    @Test
     func inconsistentExistingStoreBlocksWritesAndRetainsOriginalRecords() throws {
         let fixture = try FinanceTestFixture()
         let missingCategory = UUID()
@@ -41,7 +65,7 @@ struct FinanceRepositoryTests {
         case "missing budget category": invalid.budgets.append(.init(categoryID: UUID(), month: TestDates.storeDate(), limit: 5))
         default: invalid.movements.append(.init(kind: .income, amount: 5, date: TestDates.storeDate(), categoryID: child.id, note: ""))
         }
-        #expect(throws: FinancePersistenceError.self) { try fixture.repository.save(invalid) }
+        #expect(throws: FinancePersistenceError.self) { try fixture.repository.replaceSnapshot(invalid) }
         #expect(try fixture.repository.load() == before)
     }
 
@@ -91,8 +115,8 @@ struct FinanceRepositoryTests {
         next.budgets[0].endsBefore = TestDates.storeDate(2024, 3)
         next.usdToDOPRate = nil
 
-        try fixture.repository.save(next)
-        try fixture.repository.save(next) // Repeated saves must not duplicate records.
+        try fixture.repository.replaceSnapshot(next)
+        try fixture.repository.replaceSnapshot(next) // Repeated saves must not duplicate records.
         let loaded = try FinanceRepository(container: fixture.container).load()
 
         #expect(loaded == next)
@@ -119,7 +143,7 @@ struct FinanceRepositoryTests {
         default: invalid.budgets.append(invalid.budgets[0])
         }
 
-        #expect(throws: FinancePersistenceError.self) { try fixture.repository.save(invalid) }
+        #expect(throws: FinancePersistenceError.self) { try fixture.repository.replaceSnapshot(invalid) }
 
         #expect(try fixture.repository.load() == before)
         #expect(try FinanceRepository(container: fixture.container).load() == before)
@@ -133,7 +157,7 @@ struct FinanceRepositoryTests {
         let second = try FinanceRepository(container: container).load()
         #expect(!first.categories.isEmpty)
         #expect(first == second)
-        try repository.save(FinanceData())
+        try repository.replaceSnapshot(FinanceData())
 
         let empty = try FinanceRepository(container: container).load()
 
@@ -165,7 +189,7 @@ struct FinanceRepositoryTests {
             let container = try FinancePersistence.makeContainer(url: url)
             let repository = FinanceRepository(container: container)
             _ = try repository.load()
-            try repository.save(expected)
+            try repository.replaceSnapshot(expected)
         }
 
         let reopened = try FinancePersistence.makeContainer(url: url)

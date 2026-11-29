@@ -22,23 +22,28 @@ extension FinanceStore {
 
     func archiveCategory(id: UUID, now: Date = Date()) throws {
         guard let source = category(id), !source.isArchived else { throw FinanceStoreError.invalidCategory }
-        let ids = categoryIDs(including: id)
+        let ids = Set([id] + children(of: id).map(\.id))
         let batch = UUID()
         let currentMonth = MonthCalendar.startOfMonth(now)
         guard let nextMonth = Calendar.current.date(byAdding: .month, value: 1, to: currentMonth) else {
             throw FinanceStoreError.invalidBudgetAmount
         }
-        try commit { data in
-            // Previously archived children keep their original batch and won't be restored with this group.
-            let newlyArchived = Set(data.categories.filter { ids.contains($0.id) && !$0.isArchived }.map(\.id))
-            for index in data.categories.indices where newlyArchived.contains(data.categories[index].id) {
-                data.categories[index].archivedAt = now
-                data.categories[index].archiveBatchID = batch
-            }
-            for index in data.budgets.indices where newlyArchived.contains(data.budgets[index].categoryID) {
-                data.budgets[index].endsBefore = min(data.budgets[index].endsBefore ?? nextMonth, nextMonth)
+        var changes = FinanceChanges()
+        // Previously archived children keep their original batch.
+        let newlyArchived = Set(data.categories.filter { ids.contains($0.id) && !$0.isArchived }.map(\.id))
+        for var category in data.categories where newlyArchived.contains(category.id) {
+            category.archivedAt = now
+            category.archiveBatchID = batch
+            changes.categories.append(.update(category))
+        }
+        for var budget in data.budgets where newlyArchived.contains(budget.categoryID) {
+            let end = min(budget.endsBefore ?? nextMonth, nextMonth)
+            if budget.endsBefore != end {
+                budget.endsBefore = end
+                changes.budgets.append(.update(budget))
             }
         }
+        try commit(changes)
     }
 
     func restoreCategory(id: UUID) throws {
@@ -48,19 +53,21 @@ extension FinanceStore {
             ids.formUnion(children(of: id).filter { $0.archiveBatchID == batch }.map(\.id))
         }
         if let parentID = source.parentID { ids.insert(parentID) }
-        try commit { data in
-            for index in data.categories.indices where ids.contains(data.categories[index].id) {
-                data.categories[index].archivedAt = nil
-                data.categories[index].archiveBatchID = nil
-            }
-            // Budget end dates remain unchanged. Planning again is always explicit.
+        var changes = FinanceChanges()
+        for var category in data.categories where ids.contains(category.id) &&
+            (category.archivedAt != nil || category.archiveBatchID != nil) {
+            category.archivedAt = nil
+            category.archiveBatchID = nil
+            changes.categories.append(.update(category))
         }
+        // Budget end dates remain unchanged. Planning again is always explicit.
+        try commit(changes)
     }
 
     func deleteCategory(id: UUID) throws {
         guard category(id) != nil else { throw FinanceStoreError.invalidCategory }
         guard !hasDeletionDependencies(id) else { throw CategoryLifecycleError.hasDependencies }
-        try commit { $0.categories.removeAll { $0.id == id } }
+        try commit(FinanceChanges(categories: [.delete(id)]))
     }
 
     func budgetCategories(in month: Date, parentID: UUID? = nil, kind: MovementKind) -> [FinanceCategory] {

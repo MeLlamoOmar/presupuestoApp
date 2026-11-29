@@ -54,7 +54,7 @@ enum BudgetPreviewData {
                       categoryID: transport.id, note: "Transporte")
             ]
             data.usdToDOPRate = 60
-            try repository.save(data)
+            try repository.replaceSnapshot(data)
             return FinanceStore(repository: repository)
         } catch {
             return FinanceStore(unavailable: "No se pudo preparar la planificación de ejemplo.")

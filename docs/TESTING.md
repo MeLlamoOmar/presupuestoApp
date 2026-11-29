@@ -64,3 +64,19 @@ El error de permiso registrado por SwiftData durante la prueba de solo lectura e
 ## Recuperación de datos inconsistentes
 
 Si la carga informa de identificadores duplicados o referencias inválidas, cierra la app. Conserva una copia completa de la carpeta MisFinanzas, incluidos finanzas.json, finanzas.store y sus archivos auxiliares. Trabaja sobre otra copia. Identifica las relaciones por UUID y contrástalas con una copia anterior o con el titular de los datos. Un nombre coincidente no basta para identificar una categoría. Documenta y autoriza cada corrección antes de aplicarla. Verifica movimientos, importes, presupuestos, tasas históricas y totales por mes antes de restaurar la copia reparada. Conserva siempre el original.
+
+## Operaciones puntuales de persistencia
+
+`FinanceStore` prepara un lote con los cambios de dominio y publica el estado después de que el repositorio guarde el lote. El repositorio SwiftData busca por UUID, asigna posiciones al final al insertar y conserva las posiciones de los registros que sobreviven a un borrado. El protocolo también admite un repositorio en memoria que registra lotes e inyecta errores en pruebas del store. La carga y la importación siguen validando el conjunto completo. El reemplazo completo queda disponible para preparar previews y datos de prueba.
+
+La tabla cuenta llamadas a `ModelContext.fetch` en el código, con el almacén ya cargado. Las escrituras indicadas son cambios sobre modelos y llamadas a `save`. Estas cifras excluyen las consultas internas de SwiftData y los tiempos de ejecución.
+
+| Operación | Consultas antes | Consultas ahora | Cambios sobre modelos |
+| --- | ---: | ---: | --- |
+| Editar un movimiento | 4 | 1 | Se actualiza el movimiento en ambos casos |
+| Crear un movimiento | 4 | 2 | Se inserta un movimiento. La segunda consulta obtiene la última posición |
+| Borrar un movimiento | 4 | 1 | Se borra el movimiento. Ahora se conservan las posiciones posteriores |
+| Cambiar la tasa | 4 | 1 | Se actualiza o inserta la tasa |
+| Guardar un movimiento idéntico | 4 | 0 | Ahora se omite también la llamada a `save` |
+
+Las operaciones con varias entidades consultan solo los tipos incluidos en el lote. Cada consulta por UUID agrupa hasta 400 identificadores. Cada lote con cambios efectivos ejecuta un solo `save`.

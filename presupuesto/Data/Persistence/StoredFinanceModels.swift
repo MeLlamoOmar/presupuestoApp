@@ -148,11 +148,13 @@ final class FinanceInitialization {
 
 @Model
 final class StoredExchangeRate {
+    static let defaultKey = "usd-to-dop"
+
     @Attribute(.unique) var key: String
     var rate: Decimal
 
     init(rate: Decimal) {
-        key = "usd-to-dop"
+        key = Self.defaultKey
         self.rate = rate
     }
 }

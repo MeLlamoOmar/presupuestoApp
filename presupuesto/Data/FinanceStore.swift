@@ -43,9 +43,9 @@ enum FinanceStoreError: LocalizedError {
 final class FinanceStore {
     private(set) var data = FinanceData()
     private(set) var loadError: String?
-    @ObservationIgnored private let repository: FinanceRepository?
+    @ObservationIgnored private let repository: (any FinanceRepositoryProtocol)?
 
-    init(repository: FinanceRepository, legacyURL: URL? = nil) {
+    init(repository: any FinanceRepositoryProtocol, legacyURL: URL? = nil) {
         self.repository = repository
         do {
             data = try repository.load(legacyURL: legacyURL)
@@ -72,29 +72,31 @@ final class FinanceStore {
     }
 
     func saveMovement(_ movement: Movement) throws {
+        let existing = data.movements.first { $0.id == movement.id }
         try validateAmount(movement.amount)
-        guard let category = category(movement.categoryID), category.kind == movement.kind else {
+        guard let category = data.categories.first(where: { $0.id == movement.categoryID }), category.kind == movement.kind else {
             throw FinanceStoreError.invalidCategory
         }
         if category.isArchived {
-            guard data.movements.contains(where: { $0.id == movement.id && $0.categoryID == category.id }) else {
+            guard let existing, existing.id == movement.id, existing.categoryID == category.id else {
                 throw CategoryLifecycleError.archivedCategory
             }
         }
-        guard children(of: category.id).isEmpty else { throw FinanceStoreError.categoryHasSubcategories }
+        guard !data.categories.contains(where: { $0.parentID == category.id }) else {
+            throw FinanceStoreError.categoryHasSubcategories
+        }
         var record = movement
         record.note = record.note.trimmingCharacters(in: .whitespacesAndNewlines)
-        try commit {
-            if let index = $0.movements.firstIndex(where: { $0.id == record.id }) {
-                $0.movements[index] = record
-            } else {
-                $0.movements.append(record)
-            }
+        if let existing {
+            try commit(FinanceChanges(movements: existing == record ? [] : [.update(record)]))
+        } else {
+            try commit(FinanceChanges(movements: [.insert(record)]))
         }
     }
 
     func deleteMovement(id: UUID) throws {
-        try commit { $0.movements.removeAll { $0.id == id } }
+        let exists = data.movements.contains { $0.id == id }
+        try commit(FinanceChanges(movements: exists ? [.delete(id)] : []))
     }
 
     @discardableResult
@@ -118,55 +120,53 @@ final class FinanceStore {
                                       inheritsAppearance: parentID != nil && inheritsAppearance)
         let needsGeneral = parent.map { hasDirectHistory($0.id) } ?? false
         guard !needsGeneral || transferHistoryToGeneral else { throw FinanceStoreError.transferRequiresConsent }
-        try commit {
-            $0.categories.append(created)
-            if let parent, needsGeneral {
-                // Move existing direct records together so the parent becomes an aggregate.
-                let general: FinanceCategory
-                if clean.compare("General", options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame {
-                    general = created
-                } else if let existing = $0.categories.first(where: {
-                    $0.parentID == parent.id &&
-                    $0.name.compare("General", options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
-                }) {
-                    general = existing
-                } else {
-                    general = FinanceCategory(name: "General", kind: kind, symbol: parent.symbol,
-                                              parentID: parent.id,
-                                              preferredCurrencyCode: parent.preferredCurrency.rawValue,
-                                              colorCode: parent.colorCode, inheritsAppearance: true)
-                    $0.categories.append(general)
-                }
-                for index in $0.movements.indices where $0.movements[index].categoryID == parent.id {
-                    $0.movements[index].categoryID = general.id
-                }
-                for index in $0.budgets.indices where $0.budgets[index].categoryID == parent.id {
-                    $0.budgets[index].categoryID = general.id
-                }
+        var changes = FinanceChanges(categories: [.insert(created)])
+        if let parent, needsGeneral {
+            // Move existing direct records together so the parent becomes an aggregate.
+            let general: FinanceCategory
+            if clean.compare("General", options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame {
+                general = created
+            } else if let existing = data.categories.first(where: {
+                $0.parentID == parent.id &&
+                $0.name.compare("General", options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
+            }) {
+                general = existing
+            } else {
+                general = FinanceCategory(name: "General", kind: kind, symbol: parent.symbol,
+                                          parentID: parent.id,
+                                          preferredCurrencyCode: parent.preferredCurrency.rawValue,
+                                          colorCode: parent.colorCode, inheritsAppearance: true)
+                changes.categories.append(.insert(general))
+            }
+            for var movement in data.movements where movement.categoryID == parent.id {
+                movement.categoryID = general.id
+                changes.movements.append(.update(movement))
+            }
+            for var budget in data.budgets where budget.categoryID == parent.id {
+                budget.categoryID = general.id
+                changes.budgets.append(.update(budget))
             }
         }
+        try commit(changes)
         return created
     }
 
     func updateCategory(id: UUID, name: String, preferredCurrency: BudgetCurrency,
                         appearance: CategoryAppearance? = nil, inheritsAppearance: Bool? = nil) throws {
-        guard let existing = category(id),
-              let index = data.categories.firstIndex(where: { $0.id == id }) else {
-            throw FinanceStoreError.invalidCategory
-        }
+        guard let existing = category(id) else { throw FinanceStoreError.invalidCategory }
         let clean = try validatedCategoryName(name, kind: existing.kind,
                                              parentID: existing.parentID, excluding: id)
-        try commit {
-            if let appearance {
-                $0.categories[index].symbol = appearance.symbol
-                $0.categories[index].colorCode = appearance.color.rawValue
-            }
-            if let inheritsAppearance {
-                $0.categories[index].inheritsAppearance = existing.parentID != nil && inheritsAppearance
-            }
-            $0.categories[index].name = clean
-            $0.categories[index].preferredCurrencyCode = preferredCurrency.rawValue
+        var updated = existing
+        if let appearance {
+            updated.symbol = appearance.symbol
+            updated.colorCode = appearance.color.rawValue
         }
+        if let inheritsAppearance {
+            updated.inheritsAppearance = existing.parentID != nil && inheritsAppearance
+        }
+        updated.name = clean
+        updated.preferredCurrencyCode = preferredCurrency.rawValue
+        try commit(FinanceChanges(categories: updated == existing ? [] : [.update(updated)]))
     }
 
     func renameCategory(id: UUID, name: String) throws {
@@ -177,7 +177,7 @@ final class FinanceStore {
     func setExchangeRate(_ rate: Decimal) throws {
         try validateExchangeRate(rate)
         // Existing budgets keep their saved conversion rate.
-        try commit { $0.usdToDOPRate = rate }
+        try commit(FinanceChanges(exchangeRate: data.usdToDOPRate == rate ? nil : rate))
     }
 
     func setBudget(categoryID: UUID, month: Date,
@@ -206,14 +206,16 @@ final class FinanceStore {
             secondDOP = secondHalfAmount
         }
         let start = MonthCalendar.startOfMonth(month)
-        try commit {
-            $0.budgets.removeAll { $0.categoryID == categoryID && $0.month >= start }
-            $0.budgets.append(.init(categoryID: categoryID, month: start,
-                                   limit: firstDOP + secondDOP,
-                                   firstHalfAmount: firstHalfAmount,
-                                   secondHalfAmount: secondHalfAmount,
-                                   currencyCode: currency.rawValue, exchangeRate: appliedRate))
+        var changes = FinanceChanges()
+        for budget in data.budgets where budget.categoryID == categoryID && budget.month >= start {
+            changes.budgets.append(.delete(budget.id))
         }
+        changes.budgets.append(.insert(.init(categoryID: categoryID, month: start,
+                                             limit: firstDOP + secondDOP,
+                                             firstHalfAmount: firstHalfAmount,
+                                             secondHalfAmount: secondHalfAmount,
+                                             currencyCode: currency.rawValue, exchangeRate: appliedRate)))
+        try commit(changes)
     }
 
     private func validateExchangeRate(_ rate: Decimal) throws {
@@ -241,11 +243,11 @@ final class FinanceStore {
     }
 
     // Publish the new snapshot only after persistence succeeds.
-    func commit(_ change: (inout FinanceData) -> Void) throws {
+    func commit(_ changes: FinanceChanges) throws {
         guard loadError == nil, let repository else { throw CocoaError(.fileReadUnknown) }
-        var next = data
-        change(&next)
-        try repository.save(next)
+        guard !changes.isEmpty else { return }
+        let next = try changes.applying(to: data)
+        try repository.apply(changes)
         data = next
     }
 }

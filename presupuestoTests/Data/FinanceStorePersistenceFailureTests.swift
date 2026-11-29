@@ -6,6 +6,63 @@ import Testing
 @MainActor
 struct FinanceStorePersistenceFailureTests {
     @Test
+    func movementEditsSendOnlyTargetedChangesAndSkipNoOps() throws {
+        let category = FinanceCategory(name: "Comida", kind: .expense, symbol: "fork.knife")
+        let repository = InMemoryFinanceRepository(data: FinanceData(categories: [category]))
+        let store = FinanceStore(repository: repository)
+        var movement = Movement(kind: .expense, amount: 10, date: TestDates.storeDate(),
+                                categoryID: category.id, note: "")
+        try store.saveMovement(movement)
+        try store.saveMovement(movement)
+        movement.amount = 20
+        try store.saveMovement(movement)
+        try store.deleteMovement(id: movement.id)
+        try store.deleteMovement(id: movement.id)
+
+        #expect(repository.batches.count == 3)
+        #expect(repository.batches.allSatisfy {
+            $0.categories.isEmpty && $0.budgets.isEmpty && $0.exchangeRate == nil
+        })
+        let operations = repository.batches.flatMap(\.movements)
+        try #require(operations.count == 3)
+        guard case .insert(let inserted) = operations[0],
+              case .update(let edited) = operations[1],
+              case .delete(let deleted) = operations[2] else {
+            Issue.record("Expected insert, update and delete")
+            return
+        }
+        #expect(inserted.amount == 10)
+        #expect(edited == movement)
+        #expect(deleted == movement.id)
+        #expect(repository.data == store.data)
+    }
+
+    @Test
+    func failedTransferDoesNotPublishAnyPartOfBatch() throws {
+        let category = FinanceCategory(name: "Comida", kind: .expense, symbol: "fork.knife")
+        let movement = Movement(kind: .expense, amount: 10, date: TestDates.storeDate(),
+                                categoryID: category.id, note: "")
+        let rule = BudgetRule(categoryID: category.id, month: TestDates.storeDate(), limit: 100)
+        let original = FinanceData(categories: [category], movements: [movement], budgets: [rule])
+        let repository = InMemoryFinanceRepository(data: original)
+        let store = FinanceStore(repository: repository)
+        repository.failWrites = true
+
+        #expect(throws: CocoaError.self) {
+            try store.createCategory(name: "Hijo", kind: .expense, parentID: category.id,
+                                     transferHistoryToGeneral: true)
+        }
+
+        let batch = try #require(repository.batches.first)
+        #expect(repository.batches.count == 1)
+        #expect(batch.categories.count == 2)
+        #expect(batch.movements.count == 1)
+        #expect(batch.budgets.count == 1)
+        #expect(store.data == original)
+        #expect(repository.data == original)
+    }
+
+    @Test
     func failedCommitDoesNotPublishAndRepositoryRollsBackPartialChanges() throws {
         let fixture = try FinanceTestFixture()
         let category = try fixture.category()
@@ -13,12 +70,12 @@ struct FinanceStorePersistenceFailureTests {
         try fixture.store.saveMovement(movement)
         let before = fixture.store.data
 
-        // Invalid snapshots must never be published or persisted.
-        #expect(throws: FinancePersistenceError.self) {
-            try fixture.store.commit {
-                $0.categories[0].name = "No debe persistir"
-                $0.movements.append(movement)
-            }
+        // Fail after the category update has already been staged in SwiftData.
+        var updated = category
+        updated.name = "No debe persistir"
+        #expect(throws: FinancePersistenceError.missingRecord) {
+            try fixture.repository.apply(FinanceChanges(categories: [.update(updated)],
+                                                        movements: [.delete(UUID())]))
         }
 
         #expect(fixture.store.data == before)
@@ -41,7 +98,7 @@ struct FinanceStorePersistenceFailureTests {
             let writable = try FinancePersistence.makeContainer(url: url)
             let repository = FinanceRepository(container: writable)
             _ = try repository.load()
-            try repository.save(original)
+            try repository.replaceSnapshot(original)
         }
         // A read-only in-memory configuration cannot create its backing store.
         // Open an existing isolated disk store to exercise an actual save error.
@@ -66,5 +123,25 @@ struct FinanceStorePersistenceFailureTests {
         #expect(throws: (any Error).self) { try store.setExchangeRate(60) }
         #expect(store.loadError == "Error simulado")
         #expect(store.data == before)
+    }
+}
+
+
+@MainActor
+private final class InMemoryFinanceRepository: FinanceRepositoryProtocol {
+    private(set) var data: FinanceData
+    private(set) var batches: [FinanceChanges] = []
+    var failWrites = false
+
+    init(data: FinanceData) {
+        self.data = data
+    }
+
+    func load(legacyURL: URL?) throws -> FinanceData { data }
+
+    func apply(_ changes: FinanceChanges) throws {
+        batches.append(changes)
+        if failWrites { throw CocoaError(.fileWriteUnknown) }
+        data = try changes.applying(to: data)
     }
 }
