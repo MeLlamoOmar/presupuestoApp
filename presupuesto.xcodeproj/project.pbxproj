@@ -6,8 +6,40 @@
 	objectVersion = 90;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		A20000000000000000000001 /* presupuesto/Domain/BudgetCurrency.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000001 /* presupuesto/Domain/BudgetCurrency.swift */; };
+		A20000000000000000000002 /* presupuesto/Domain/BudgetPeriod.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000002 /* presupuesto/Domain/BudgetPeriod.swift */; };
+		A20000000000000000000003 /* presupuesto/Domain/CategoryAppearance.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000003 /* presupuesto/Domain/CategoryAppearance.swift */; };
+		A20000000000000000000004 /* presupuesto/Domain/DefaultCategories.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000004 /* presupuesto/Domain/DefaultCategories.swift */; };
+		A20000000000000000000005 /* presupuesto/Domain/FinanceModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000005 /* presupuesto/Domain/FinanceModels.swift */; };
+		A20000000000000000000006 /* presupuesto/Domain/Money.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000006 /* presupuesto/Domain/Money.swift */; };
+		A20000000000000000000007 /* presupuesto/Domain/MonthCalendar.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000007 /* presupuesto/Domain/MonthCalendar.swift */; };
+		A20000000000000000000008 /* presupuesto/Data/FinanceStore+CategoryLifecycle.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000008 /* presupuesto/Data/FinanceStore+CategoryLifecycle.swift */; };
+		A20000000000000000000009 /* presupuesto/Data/FinanceStore+Queries.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000009 /* presupuesto/Data/FinanceStore+Queries.swift */; };
+		A2000000000000000000000A /* presupuesto/Data/FinanceStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000000A /* presupuesto/Data/FinanceStore.swift */; };
+		A2000000000000000000000B /* presupuesto/Data/Persistence/FinancePersistence.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000000B /* presupuesto/Data/Persistence/FinancePersistence.swift */; };
+		A2000000000000000000000C /* presupuesto/Data/Persistence/FinanceRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000000C /* presupuesto/Data/Persistence/FinanceRepository.swift */; };
+		A2000000000000000000000D /* presupuesto/Data/Persistence/LegacyFinanceImporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000000D /* presupuesto/Data/Persistence/LegacyFinanceImporter.swift */; };
+		A2000000000000000000000E /* presupuesto/Data/Persistence/StoredFinanceModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000000E /* presupuesto/Data/Persistence/StoredFinanceModels.swift */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXFileReference section */
 		000000000000000000000120 /* presupuesto.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = presupuesto.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000001 /* presupuesto/Domain/BudgetCurrency.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = presupuesto/Domain/BudgetCurrency.swift; sourceTree = SOURCE_ROOT; };
+		A10000000000000000000002 /* presupuesto/Domain/BudgetPeriod.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = presupuesto/Domain/BudgetPeriod.swift; sourceTree = SOURCE_ROOT; };
+		A10000000000000000000003 /* presupuesto/Domain/CategoryAppearance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = presupuesto/Domain/CategoryAppearance.swift; sourceTree = SOURCE_ROOT; };
+		A10000000000000000000004 /* presupuesto/Domain/DefaultCategories.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = presupuesto/Domain/DefaultCategories.swift; sourceTree = SOURCE_ROOT; };
+		A10000000000000000000005 /* presupuesto/Domain/FinanceModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = presupuesto/Domain/FinanceModels.swift; sourceTree = SOURCE_ROOT; };
+		A10000000000000000000006 /* presupuesto/Domain/Money.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = presupuesto/Domain/Money.swift; sourceTree = SOURCE_ROOT; };
+		A10000000000000000000007 /* presupuesto/Domain/MonthCalendar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = presupuesto/Domain/MonthCalendar.swift; sourceTree = SOURCE_ROOT; };
+		A10000000000000000000008 /* presupuesto/Data/FinanceStore+CategoryLifecycle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "presupuesto/Data/FinanceStore+CategoryLifecycle.swift"; sourceTree = SOURCE_ROOT; };
+		A10000000000000000000009 /* presupuesto/Data/FinanceStore+Queries.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "presupuesto/Data/FinanceStore+Queries.swift"; sourceTree = SOURCE_ROOT; };
+		A1000000000000000000000A /* presupuesto/Data/FinanceStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = presupuesto/Data/FinanceStore.swift; sourceTree = SOURCE_ROOT; };
+		A1000000000000000000000B /* presupuesto/Data/Persistence/FinancePersistence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = presupuesto/Data/Persistence/FinancePersistence.swift; sourceTree = SOURCE_ROOT; };
+		A1000000000000000000000C /* presupuesto/Data/Persistence/FinanceRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = presupuesto/Data/Persistence/FinanceRepository.swift; sourceTree = SOURCE_ROOT; };
+		A1000000000000000000000D /* presupuesto/Data/Persistence/LegacyFinanceImporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = presupuesto/Data/Persistence/LegacyFinanceImporter.swift; sourceTree = SOURCE_ROOT; };
+		A1000000000000000000000E /* presupuesto/Data/Persistence/StoredFinanceModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = presupuesto/Data/Persistence/StoredFinanceModels.swift; sourceTree = SOURCE_ROOT; };
+		B00000000000000000000001 /* presupuestoTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = presupuestoTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -16,10 +48,20 @@
 			path = presupuesto;
 			sourceTree = "<group>";
 		};
+		B00000000000000000000002 /* presupuestoTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = presupuestoTests;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		000000000000000130000000 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+			);
+		};
+		B00000000000000000000003 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			files = (
 			);
@@ -31,6 +73,8 @@
 			isa = PBXGroup;
 			children = (
 				000000000000000000000010 /* presupuesto */,
+				B00000000000000000000002 /* presupuestoTests */,
+				B00000000000000000000004 /* Financial Sources (Tests) */,
 				000000000000000000000020 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -39,8 +83,30 @@
 			isa = PBXGroup;
 			children = (
 				000000000000000000000120 /* presupuesto.app */,
+				B00000000000000000000001 /* presupuestoTests.xctest */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		B00000000000000000000004 /* Financial Sources (Tests) */ = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000001 /* presupuesto/Domain/BudgetCurrency.swift */,
+				A10000000000000000000002 /* presupuesto/Domain/BudgetPeriod.swift */,
+				A10000000000000000000003 /* presupuesto/Domain/CategoryAppearance.swift */,
+				A10000000000000000000004 /* presupuesto/Domain/DefaultCategories.swift */,
+				A10000000000000000000005 /* presupuesto/Domain/FinanceModels.swift */,
+				A10000000000000000000006 /* presupuesto/Domain/Money.swift */,
+				A10000000000000000000007 /* presupuesto/Domain/MonthCalendar.swift */,
+				A10000000000000000000008 /* presupuesto/Data/FinanceStore+CategoryLifecycle.swift */,
+				A10000000000000000000009 /* presupuesto/Data/FinanceStore+Queries.swift */,
+				A1000000000000000000000A /* presupuesto/Data/FinanceStore.swift */,
+				A1000000000000000000000B /* presupuesto/Data/Persistence/FinancePersistence.swift */,
+				A1000000000000000000000C /* presupuesto/Data/Persistence/FinanceRepository.swift */,
+				A1000000000000000000000D /* presupuesto/Data/Persistence/LegacyFinanceImporter.swift */,
+				A1000000000000000000000E /* presupuesto/Data/Persistence/StoredFinanceModels.swift */,
+			);
+			name = "Financial Sources (Tests)";
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -63,6 +129,24 @@
 			productName = MyApp;
 			productReference = 000000000000000000000120 /* presupuesto.app */;
 			productType = "com.apple.product-type.application";
+		};
+		B00000000000000000000005 /* presupuestoTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B00000000000000000000006 /* Build configuration list for PBXNativeTarget "presupuestoTests" */;
+			buildPhases = (
+				B00000000000000000000007 /* Sources */,
+				B00000000000000000000003 /* Frameworks */,
+				B00000000000000000000008 /* Resources */,
+			);
+			buildRules = (
+			);
+			fileSystemSynchronizedGroups = (
+				B00000000000000000000002 /* presupuestoTests */,
+			);
+			name = presupuestoTests;
+			productName = presupuestoTests;
+			productReference = B00000000000000000000001 /* presupuestoTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
 		};
 /* End PBXNativeTarget section */
 
@@ -94,6 +178,7 @@
 			projectRoot = "";
 			targets = (
 				000000000000000100000000 /* presupuesto */,
+				B00000000000000000000005 /* presupuestoTests */,
 			);
 		};
 /* End PBXProject section */
@@ -104,12 +189,36 @@
 			files = (
 			);
 		};
+		B00000000000000000000008 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+			);
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		000000000000000120000000 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			files = (
+			);
+		};
+		B00000000000000000000007 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+				A20000000000000000000001 /* presupuesto/Domain/BudgetCurrency.swift in Sources */,
+				A20000000000000000000002 /* presupuesto/Domain/BudgetPeriod.swift in Sources */,
+				A20000000000000000000003 /* presupuesto/Domain/CategoryAppearance.swift in Sources */,
+				A20000000000000000000004 /* presupuesto/Domain/DefaultCategories.swift in Sources */,
+				A20000000000000000000005 /* presupuesto/Domain/FinanceModels.swift in Sources */,
+				A20000000000000000000006 /* presupuesto/Domain/Money.swift in Sources */,
+				A20000000000000000000007 /* presupuesto/Domain/MonthCalendar.swift in Sources */,
+				A20000000000000000000008 /* presupuesto/Data/FinanceStore+CategoryLifecycle.swift in Sources */,
+				A20000000000000000000009 /* presupuesto/Data/FinanceStore+Queries.swift in Sources */,
+				A2000000000000000000000A /* presupuesto/Data/FinanceStore.swift in Sources */,
+				A2000000000000000000000B /* presupuesto/Data/Persistence/FinancePersistence.swift in Sources */,
+				A2000000000000000000000C /* presupuesto/Data/Persistence/FinanceRepository.swift in Sources */,
+				A2000000000000000000000D /* presupuesto/Data/Persistence/LegacyFinanceImporter.swift in Sources */,
+				A2000000000000000000000E /* presupuesto/Data/Persistence/StoredFinanceModels.swift in Sources */,
 			);
 		};
 /* End PBXSourcesBuildPhase section */
@@ -323,6 +432,50 @@
 			};
 			name = Release;
 		};
+		B00000000000000000000009 /* Debug configuration for PBXNativeTarget "presupuestoTests" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@loader_path/Frameworks",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = presupuesto.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = auto;
+				SUPPORTED_PLATFORMS = "macosx iphoneos iphonesimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		B0000000000000000000000A /* Release configuration for PBXNativeTarget "presupuestoTests" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@loader_path/Frameworks",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = presupuesto.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = auto;
+				SUPPORTED_PLATFORMS = "macosx iphoneos iphonesimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -339,6 +492,14 @@
 			buildConfigurations = (
 				000000000000000111000000 /* Debug configuration for PBXNativeTarget "presupuesto" */,
 				000000000000000112000000 /* Release configuration for PBXNativeTarget "presupuesto" */,
+			);
+			defaultConfigurationName = Release;
+		};
+		B00000000000000000000006 /* Build configuration list for PBXNativeTarget "presupuestoTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B00000000000000000000009 /* Debug configuration for PBXNativeTarget "presupuestoTests" */,
+				B0000000000000000000000A /* Release configuration for PBXNativeTarget "presupuestoTests" */,
 			);
 			defaultConfigurationName = Release;
 		};

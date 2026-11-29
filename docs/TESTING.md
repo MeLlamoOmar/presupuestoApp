@@ -1,0 +1,62 @@
+# Pruebas de lógica financiera
+
+## Target y ejecución
+
+`presupuestoTests` es un target nativo de Unit Testing con Swift Testing, compatible con la configuración actual de Swift y Xcode 27.2. El esquema está compartido y activa cobertura. En Xcode, selecciona ese esquema, el destino y **⌘U**.
+
+```sh
+export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+
+# Ejecución local sin simulador.
+xcodebuild -project presupuesto.xcodeproj -scheme presupuestoTests \
+  -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO test
+
+# Consulta los dispositivos instalados y sustituye SIMULATOR_UDID.
+xcrun simctl list devices available
+xcodebuild -project presupuesto.xcodeproj -scheme presupuestoTests \
+  -destination 'platform=iOS Simulator,id=SIMULATOR_UDID' \
+  CODE_SIGNING_ALLOWED=NO test
+```
+
+Para guardar resultados y cobertura, añade `-resultBundlePath /tmp/presupuesto-tests.xcresult` con una ruta que todavía no exista. Consulta el informe con `xcrun xccov view --report /tmp/presupuesto-tests.xcresult` o desde Xcode.
+
+## Organización y aislamiento
+
+El target compila los mismos 14 archivos de `presupuesto/Domain/` y `presupuesto/Data/`, referenciados directamente en su fase Sources. No hay copias, dependencias externas ni cambios a las APIs. No utiliza un host de aplicación: así evita ejecutar `MyApp.init()` y abrir `Application Support/MisFinanzas`. Al añadir archivos financieros, actualiza también la membresía del target de pruebas y conserva las mismas opciones de Swift que la app.
+
+Las suites reflejan las carpetas de producción. `Support/FinanceTestFixture.swift` construye un contenedor en memoria nuevo por prueba. Los casos de reapertura, JSON y solo lectura usan directorios temporales únicos con limpieza mediante `defer`. Los casos del store se ejecutan en `MainActor`, con fechas explícitas construidas con su calendario actual; los límites de calendario usan Gregorian, zonas horarias explícitas y años fijos. No se modifica el estado global del calendario ni se depende de la fecha de ejecución.
+
+## Cobertura inicial
+
+| Suite | Declaraciones `@Test` | Alcance |
+| --- | ---: | --- |
+| Money | 10 | Cantidades, separadores, precisión, tasas y redondeo USD → DOP |
+| BudgetPeriod | 5 | Límites inclusivos/exclusivos, bisiestos, diciembre/enero y horario estacional |
+| BudgetRule | 6 | Importes mensuales/quincenales, legado, moneda y tasas guardadas |
+| FinanceStoreBudget | 14 | Recurrencia, cambios, historial, moneda, tasas y saldo disponible |
+| FinanceStore | 9 | Movimientos, validación, jerarquía, totales y orden |
+| CategoryLifecycle | 7 | Archivo, restauración por lote y eliminación con traslado |
+| PersistenceFailure | 3 | Rollback parcial, fallo real de guardado y store no disponible |
+| FinanceRepository | 6 | Recuperación, diferencias, orden, duplicados y reapertura |
+| LegacyFinanceImporter | 4 | Importación única, JSON inválido, ausencia y referencias huérfanas |
+| **Total** | **64** | Varias declaraciones ejecutan múltiples casos parametrizados |
+
+Verificado con Xcode 27.2: **64 pruebas exitosas, 0 fallidas y 0 omitidas**, tanto en macOS 27.0.1 como en iOS Simulator 27.0 (iPhone 18 Pro Max). La app también compila para iOS Simulator.
+
+La ejecución final en macOS cubre **765 de 893 líneas ejecutables (85.67%)** de los 14 archivos financieros de producción, excluyendo los propios tests. `FinanceRepository.swift` y `StoredFinanceModels.swift` alcanzan 100% de líneas; esto no equivale a cobertura de todas las ramas o combinaciones. No se impone un umbral.
+
+## Comportamientos caracterizados que requieren decisión
+
+- **Integridad referencial:** el repositorio y la importación admiten movimientos cuyo `categoryID` no existe. Se incluyen en totales, pero carecen de categoría. Posible bug de validación de datos importados; la prueba reproduce y conserva el comportamiento actual.
+- **Moneda desconocida:** `BudgetRule.currency` interpreta códigos desconocidos, por ejemplo `EUR`, como DOP. Podría ocultar datos incompatibles. La prueba registra el fallback existente sin cambiarlo.
+- **Entrada incompleta:** `Money.parse` acepta `1.` y `1,` como 1. Es una decisión de validación pendiente, no un defecto confirmado.
+- **Eliminación e historial:** eliminar una categoría borra también sus presupuestos históricos, conservando sus movimientos mediante traslado. Es el comportamiento actual documentado; las pruebas lo hacen explícito.
+- **Redondeo por quincena:** el total mensual suma las conversiones ya redondeadas de cada mitad. Puede diferir de convertir la suma de los importes originales; las pruebas protegen esa regla actual.
+
+## Límites y mantenimiento
+
+No se prueban vistas, navegación, inicialización de la app, formato visual localizado ni dispositivos físicos. Tampoco hay una matriz de migraciones entre versiones de esquemas SwiftData o pruebas de rendimiento con historiales grandes. Los errores cubiertos incluyen duplicados, JSON malformado y un almacén temporal de solo lectura, no agotamiento de disco o corrupción SQLite.
+
+Como las fuentes se compilan dentro del módulo de pruebas, estos tests no validan el enlace o la integración del módulo de la app: verifica también su compilación. No existe una API de presupuesto disponible; el caso correspondiente compara `assignedExpense - actualExpense` mediante `budgetSummary`, sin añadir APIs al dominio.
+
+El error de permiso registrado por SwiftData durante la prueba de solo lectura es intencional. Se exige que la operación lance un error y que el snapshot anterior y los datos persistidos permanezcan intactos.

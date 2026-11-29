@@ -47,6 +47,18 @@ El destino de iOS está configurado actualmente en **iOS 27.0**. Se necesita una
 
 Las pantallas principales y los editores incluyen previews para facilitar los cambios de interfaz.
 
+## Pruebas automatizadas
+
+Selecciona el esquema compartido `presupuestoTests` en Xcode y ejecuta **⌘U**. Utiliza Swift Testing y prueba los archivos financieros de producción sin lanzar la app ni abrir sus datos habituales.
+
+```sh
+DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild \
+  -project presupuesto.xcodeproj -scheme presupuestoTests \
+  -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO test
+```
+
+También admite iOS Simulator. Consulta [la guía de pruebas](docs/TESTING.md) para ejecutar en un simulador, revisar la cobertura y conocer los comportamientos pendientes de evaluación.
+
 ## Primeros pasos
 
 1. Revisa las categorías iniciales y crea las subcategorías que necesites.
