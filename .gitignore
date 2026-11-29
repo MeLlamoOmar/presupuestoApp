@@ -1,0 +1,23 @@
+# macOS
+.DS_Store
+
+# Xcode user settings and build products
+xcuserdata/
+*.xcuserstate
+DerivedData/
+build/
+*.xcarchive
+*.ipa
+*.dSYM
+*.dSYM.zip
+
+# Swift Package Manager generated files
+.build/
+.swiftpm/
+
+# Local secrets and signing files
+.env
+.env.*
+!.env.example
+*.p12
+*.mobileprovision
