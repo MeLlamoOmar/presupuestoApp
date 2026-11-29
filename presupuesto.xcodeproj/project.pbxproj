@@ -21,6 +21,11 @@
 		A2000000000000000000000C /* presupuesto/Data/Persistence/FinanceRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000000C /* presupuesto/Data/Persistence/FinanceRepository.swift */; };
 		A2000000000000000000000D /* presupuesto/Data/Persistence/LegacyFinanceImporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000000D /* presupuesto/Data/Persistence/LegacyFinanceImporter.swift */; };
 		A2000000000000000000000E /* presupuesto/Data/Persistence/StoredFinanceModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000000E /* presupuesto/Data/Persistence/StoredFinanceModels.swift */; };
+		A2000000000000000000000F /* presupuesto/Domain/FinanceValidation.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000000F /* presupuesto/Domain/FinanceValidation.swift */; };
+		A20000000000000000000010 /* presupuesto/Domain/FinanceChanges.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000010 /* presupuesto/Domain/FinanceChanges.swift */; };
+		A20000000000000000000011 /* presupuesto/Domain/CategoryRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000011 /* presupuesto/Domain/CategoryRules.swift */; };
+		A20000000000000000000012 /* presupuesto/Domain/BudgetRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000012 /* presupuesto/Domain/BudgetRules.swift */; };
+		A20000000000000000000013 /* presupuesto/Domain/PeriodSummary.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000013 /* presupuesto/Domain/PeriodSummary.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -39,6 +44,11 @@
 		A1000000000000000000000C /* presupuesto/Data/Persistence/FinanceRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = presupuesto/Data/Persistence/FinanceRepository.swift; sourceTree = SOURCE_ROOT; };
 		A1000000000000000000000D /* presupuesto/Data/Persistence/LegacyFinanceImporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = presupuesto/Data/Persistence/LegacyFinanceImporter.swift; sourceTree = SOURCE_ROOT; };
 		A1000000000000000000000E /* presupuesto/Data/Persistence/StoredFinanceModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = presupuesto/Data/Persistence/StoredFinanceModels.swift; sourceTree = SOURCE_ROOT; };
+		A1000000000000000000000F /* presupuesto/Domain/FinanceValidation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = presupuesto/Domain/FinanceValidation.swift; sourceTree = SOURCE_ROOT; };
+		A10000000000000000000010 /* presupuesto/Domain/FinanceChanges.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = presupuesto/Domain/FinanceChanges.swift; sourceTree = SOURCE_ROOT; };
+		A10000000000000000000011 /* presupuesto/Domain/CategoryRules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = presupuesto/Domain/CategoryRules.swift; sourceTree = SOURCE_ROOT; };
+		A10000000000000000000012 /* presupuesto/Domain/BudgetRules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = presupuesto/Domain/BudgetRules.swift; sourceTree = SOURCE_ROOT; };
+		A10000000000000000000013 /* presupuesto/Domain/PeriodSummary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = presupuesto/Domain/PeriodSummary.swift; sourceTree = SOURCE_ROOT; };
 		B00000000000000000000001 /* presupuestoTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = presupuestoTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -96,6 +106,11 @@
 				A10000000000000000000003 /* presupuesto/Domain/CategoryAppearance.swift */,
 				A10000000000000000000004 /* presupuesto/Domain/DefaultCategories.swift */,
 				A10000000000000000000005 /* presupuesto/Domain/FinanceModels.swift */,
+				A10000000000000000000013 /* presupuesto/Domain/PeriodSummary.swift */,
+				A10000000000000000000012 /* presupuesto/Domain/BudgetRules.swift */,
+				A10000000000000000000011 /* presupuesto/Domain/CategoryRules.swift */,
+				A10000000000000000000010 /* presupuesto/Domain/FinanceChanges.swift */,
+				A1000000000000000000000F /* presupuesto/Domain/FinanceValidation.swift */,
 				A10000000000000000000006 /* presupuesto/Domain/Money.swift */,
 				A10000000000000000000007 /* presupuesto/Domain/MonthCalendar.swift */,
 				A10000000000000000000008 /* presupuesto/Data/FinanceStore+CategoryLifecycle.swift */,
@@ -210,6 +225,11 @@
 				A20000000000000000000003 /* presupuesto/Domain/CategoryAppearance.swift in Sources */,
 				A20000000000000000000004 /* presupuesto/Domain/DefaultCategories.swift in Sources */,
 				A20000000000000000000005 /* presupuesto/Domain/FinanceModels.swift in Sources */,
+				A20000000000000000000013 /* presupuesto/Domain/PeriodSummary.swift in Sources */,
+				A20000000000000000000012 /* presupuesto/Domain/BudgetRules.swift in Sources */,
+				A20000000000000000000011 /* presupuesto/Domain/CategoryRules.swift in Sources */,
+				A20000000000000000000010 /* presupuesto/Domain/FinanceChanges.swift in Sources */,
+				A2000000000000000000000F /* presupuesto/Domain/FinanceValidation.swift in Sources */,
 				A20000000000000000000006 /* presupuesto/Domain/Money.swift in Sources */,
 				A20000000000000000000007 /* presupuesto/Domain/MonthCalendar.swift in Sources */,
 				A20000000000000000000008 /* presupuesto/Data/FinanceStore+CategoryLifecycle.swift in Sources */,

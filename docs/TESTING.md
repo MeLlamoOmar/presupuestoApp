@@ -22,7 +22,7 @@ Para guardar resultados y cobertura, añade `-resultBundlePath /tmp/presupuesto-
 
 ## Organización y aislamiento
 
-El target compila los mismos 14 archivos de `presupuesto/Domain/` y `presupuesto/Data/`, referenciados directamente en su fase Sources. No hay copias, dependencias externas ni cambios a las APIs. No utiliza un host de aplicación: así evita ejecutar `MyApp.init()` y abrir `Application Support/MisFinanzas`. Al añadir archivos financieros, actualiza también la membresía del target de pruebas y conserva las mismas opciones de Swift que la app.
+El target compila los archivos financieros de `presupuesto/Domain/` y `presupuesto/Data/`, referenciados directamente en su fase Sources. No hay copias, dependencias externas ni cambios a las APIs. No utiliza un host de aplicación: así evita ejecutar `MyApp.init()` y abrir `Application Support/MisFinanzas`. Al añadir archivos financieros, actualiza también la membresía del target de pruebas y conserva las mismas opciones de Swift que la app.
 
 Las suites reflejan las carpetas de producción. `Support/FinanceTestFixture.swift` construye un contenedor en memoria nuevo por prueba. Los casos de reapertura, JSON y solo lectura usan directorios temporales únicos con limpieza mediante `defer`. Los casos del store se ejecutan en `MainActor`, con fechas explícitas construidas con su calendario actual; los límites de calendario usan Gregorian, zonas horarias explícitas y años fijos. No se modifica el estado global del calendario ni se depende de la fecha de ejecución.
 
@@ -92,3 +92,8 @@ Medición en macOS con Xcode 27.2 y configuración Debug. Cada fila muestra la m
 | 100 | 1,513 ms | 0,097 ms |
 | 1.000 | 15,852 ms | 0,553 ms |
 | 10.000 | 178,753 ms | 4,756 ms |
+
+
+## Reglas de dominio
+
+`FinanceDomainRulesTests` ejecuta la validación de movimientos, el archivado y la restauración de categorías, la conversión de presupuestos y la resolución de reglas sin crear un contenedor SwiftData. Las pruebas de integración siguen verificando que el store solo publique cambios después de un guardado exitoso.
