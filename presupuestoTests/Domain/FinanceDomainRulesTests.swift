@@ -57,7 +57,7 @@ nonisolated struct FinanceDomainRulesTests {
         let data = FinanceData(categories: [category], budgets: [older, replaced], usdToDOPRate: 65)
         let id = UUID()
 
-        let next = try BudgetRules(data: data).replace(id: id, categoryID: category.id, month: february,
+        let next = try BudgetRules(data: data).replace(id: id, continuationID: UUID(), categoryID: category.id, month: february,
                                                       firstHalfAmount: decimal("0.01"), secondHalfAmount: decimal("0.01"),
                                                       exchangeRate: decimal("0.5")).applying(to: data)
         #expect(next.budgets.first == older)

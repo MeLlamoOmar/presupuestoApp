@@ -1,11 +1,19 @@
 import Foundation
 
+nonisolated enum BudgetUpdateScope: CaseIterable {
+    case currentMonthOnly
+    case untilNextRule
+    case replaceFutureRules
+}
+
 nonisolated struct BudgetRules {
     let data: FinanceData
 
-    func replace(id: UUID, categoryID: UUID, month: Date,
+    func replace(id: UUID, continuationID: UUID, categoryID: UUID, month: Date,
                    firstHalfAmount: Decimal, secondHalfAmount: Decimal,
-                   currency: BudgetCurrency? = nil, exchangeRate: Decimal? = nil) throws -> FinanceChanges {
+                   currency: BudgetCurrency? = nil, exchangeRate: Decimal? = nil,
+                   scope: BudgetUpdateScope = .untilNextRule,
+                   confirmedReplacement: Bool = false) throws -> FinanceChanges {
         try FinanceValidation.validateAmount(firstHalfAmount, allowsZero: true)
         try FinanceValidation.validateAmount(secondHalfAmount, allowsZero: true)
         guard let category = data.categories.first(where: { $0.id == categoryID }) else { throw FinanceDomainError.invalidCategory }
@@ -29,15 +37,36 @@ nonisolated struct BudgetRules {
             secondDOP = secondHalfAmount
         }
         let start = MonthCalendar.startOfMonth(month)
-        var changes = FinanceChanges()
-        for budget in data.budgets where budget.categoryID == categoryID && budget.month >= start {
-            changes.budgets.append(.delete(budget.id))
+        let affected = data.budgets.filter {
+            $0.categoryID == categoryID && $0.month >= start &&
+                (scope == .replaceFutureRules || $0.month == start)
+        }
+        if scope == .replaceFutureRules && !affected.isEmpty && !confirmedReplacement {
+            throw FinanceDomainError.budgetReplacementRequiresConfirmation
+        }
+        var changes = FinanceChanges(budgets: affected.map { .delete($0.id) })
+        var endsBefore: Date?
+        if scope == .currentMonthOnly {
+            guard let next = MonthCalendar.addingMonths(1, to: start) else {
+                throw FinanceDomainError.invalidBudgetAmount
+            }
+            endsBefore = next
+            // Preserve exactly the rule that would have applied next month, including
+            // its expiration and conversion rate. Explicit rules already resume on their own.
+            if let original = effective(for: categoryID, month: next), original.month < next {
+                changes.budgets.append(.insert(.init(id: continuationID, categoryID: categoryID, month: next,
+                                                     limit: original.limit, firstHalfAmount: original.firstHalfAmount,
+                                                     secondHalfAmount: original.secondHalfAmount,
+                                                     currencyCode: original.currencyCode, exchangeRate: original.exchangeRate,
+                                                     endsBefore: original.endsBefore)))
+            }
         }
         changes.budgets.append(.insert(.init(id: id, categoryID: categoryID, month: start,
                                              limit: firstDOP + secondDOP,
                                              firstHalfAmount: firstHalfAmount,
                                              secondHalfAmount: secondHalfAmount,
-                                             currencyCode: currency.rawValue, exchangeRate: appliedRate)))
+                                             currencyCode: currency.rawValue, exchangeRate: appliedRate,
+                                             endsBefore: endsBefore)))
         return changes
     }
 

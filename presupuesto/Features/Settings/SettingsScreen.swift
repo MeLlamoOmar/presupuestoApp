@@ -37,7 +37,7 @@ struct SettingsScreen: View {
             }
             Section {
                 Text("La tasa se aplica al crear presupuestos en dólares. Cada presupuesto conserva la tasa con la que se guardó.")
-                Text("Para actualizar uno existente, ábrelo y elige «Usar tasa de Ajustes». El cambio se aplicará desde el mes que estés editando.")
+                Text("Para actualizar uno existente, ábrelo y elige «Usar tasa de Ajustes». En el editor puedes elegir a qué meses se aplica el cambio.")
                 Text("Los gastos y los resúmenes se registran en pesos dominicanos.")
             }
             .font(.footnote)

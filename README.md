@@ -8,7 +8,7 @@ Está pensada para llevar las finanzas en pesos dominicanos (DOP), incluyendo ga
 
 - **Resumen mensual:** ingresos recibidos, gastos registrados, balance y comparación con la planificación.
 - **Movimientos:** registro, edición y eliminación de ingresos y gastos con fecha, categoría y nota. El historial permite filtrar por tipo y categoría.
-- **Presupuestos por quincena:** asignaciones para los días 1–15 y del 16 al final del mes, con un total mensual. Los importes se repiten hasta que se modifican.
+- **Presupuestos por quincena:** asignaciones para los días 1–15 y del 16 al final del mes, con un total mensual. El editor permite aplicar un cambio solo al mes seleccionado, hasta la próxima regla guardada o desde ese mes en adelante. Reemplazar reglas guardadas requiere confirmación. Un presupuesto de cero sigue siendo una planificación.
 - **Presupuestos en dólares:** importes en USD convertidos a DOP con una tasa configurada manualmente en Ajustes. Cada presupuesto conserva la tasa con la que se guardó; los movimientos se registran en pesos.
 - **Categorías y subcategorías:** organización con un nivel de subcategorías, moneda preferida, iconos de SF Symbols y una paleta de 12 colores. Las subcategorías pueden heredar la apariencia del grupo o personalizarla.
 - **Archivo y restauración:** las categorías archivadas conservan su historial y el presupuesto del mes actual. Sus presupuestos dejan de repetirse desde el próximo mes; restaurarlas no reactiva los presupuestos cerrados.

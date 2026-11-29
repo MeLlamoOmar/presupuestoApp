@@ -97,3 +97,11 @@ Medición en macOS con Xcode 27.2 y configuración Debug. Cada fila muestra la m
 ## Reglas de dominio
 
 `FinanceDomainRulesTests` ejecuta la validación de movimientos, el archivado y la restauración de categorías, la conversión de presupuestos y la resolución de reglas sin crear un contenedor SwiftData. Las pruebas de integración siguen verificando que el store solo publique cambios después de un guardado exitoso.
+
+## Alcance de cambios en presupuestos recurrentes
+
+Los cambios se guardan en una sola transacción con el esquema SwiftData existente. Una modificación de un mes vence al comenzar el siguiente. Si en aquel mes habría seguido vigente una regla anterior, se guarda una continuación con sus importes, moneda, tasa y vencimiento originales. Una regla que comienza en ese mes ya cumple ese papel y se conserva. Si antes no había planificación, el mes permanece sin asignar.
+
+«Hasta la próxima regla» conserva las reglas posteriores. «Reemplazar reglas futuras» sustituye las reglas guardadas de esa categoría desde el mes elegido, previa confirmación. Un importe de cero sigue contando como planificación en su periodo.
+
+Las pruebas cubren reglas futuras inmediatas y separadas por varios meses, el paso de diciembre a enero, la recarga desde SwiftData, la confirmación, las ediciones repetidas, los periodos sin plan y la conservación del vencimiento y de la tasa de una regla histórica.

@@ -84,10 +84,12 @@ final class FinanceStore {
 
     func setBudget(categoryID: UUID, month: Date,
                    firstHalfAmount: Decimal, secondHalfAmount: Decimal,
-                   currency: BudgetCurrency? = nil, exchangeRate: Decimal? = nil) throws {
-        try commit(BudgetRules(data: data).replace(id: UUID(), categoryID: categoryID, month: month,
+                   currency: BudgetCurrency? = nil, exchangeRate: Decimal? = nil,
+                   scope: BudgetUpdateScope = .untilNextRule, confirmedReplacement: Bool = false) throws {
+        try commit(BudgetRules(data: data).replace(id: UUID(), continuationID: UUID(), categoryID: categoryID, month: month,
                                                   firstHalfAmount: firstHalfAmount, secondHalfAmount: secondHalfAmount,
-                                                  currency: currency, exchangeRate: exchangeRate))
+                                                  currency: currency, exchangeRate: exchangeRate, scope: scope,
+                                                  confirmedReplacement: confirmedReplacement))
     }
 
     // Publish the new snapshot only after persistence succeeds.

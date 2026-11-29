@@ -11,6 +11,8 @@ struct BudgetEditor: View {
     @State private var savedRate: Decimal?
     @State private var error: String?
     @State private var loaded = false
+    @State private var scope = BudgetUpdateScope.untilNextRule
+    @State private var confirmsReplacement = false
     @State private var pendingCurrency: BudgetCurrency?
     private enum Field: Hashable { case firstAmount, secondAmount }
     @FocusState private var focusedField: Field?
@@ -83,8 +85,13 @@ struct BudgetEditor: View {
                     Text("Puedes asignar 0 a una quincena. Los movimientos se registran en DOP y no se crean al guardar.")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
-                Section {
-                    Text("Se aplicará a este mes y a los siguientes, reemplazando las reglas posteriores de esta categoría. Los meses anteriores conservarán sus importes y su tasa.")
+                Section("Aplicar cambio") {
+                    Picker("Alcance", selection: $scope) {
+                        ForEach(BudgetUpdateScope.allCases, id: \.self) { option in
+                            Text(option.title).tag(option)
+                        }
+                    }
+                    Text(scope.detail)
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 if let error { Text(error).foregroundStyle(.red) }
@@ -100,6 +107,13 @@ struct BudgetEditor: View {
                 Button("Cancelar", role: .cancel) { pendingCurrency = nil }
             } message: {
                 Text("Tendrás que introducir de nuevo los importes de ambas quincenas.")
+            }
+            .confirmationDialog("¿Reemplazar la planificación guardada?", isPresented: $confirmsReplacement,
+                                titleVisibility: .visible) {
+                Button("Reemplazar planificación", role: .destructive) { save(confirmedReplacement: true) }
+                Button("Cancelar", role: .cancel) {}
+            } message: {
+                Text("Se sustituirán las reglas guardadas de esta categoría desde el mes seleccionado. Los meses anteriores conservarán sus importes y tasas.")
             }
             .navigationTitle("Planificar quincenas")
             .scrollDismissesKeyboard(.interactively)
@@ -148,16 +162,37 @@ struct BudgetEditor: View {
         error = nil
     }
 
-    private func save() {
+    private func save(confirmedReplacement: Bool = false) {
         guard let firstValue, let secondValue else { return }
         do {
             try store.setBudget(categoryID: category.id, month: month,
                                 firstHalfAmount: firstValue, secondHalfAmount: secondValue,
-                                currency: currency, exchangeRate: currency == .usd ? appliedRate : nil)
+                                currency: currency, exchangeRate: currency == .usd ? appliedRate : nil,
+                                scope: scope, confirmedReplacement: confirmedReplacement)
             dismiss()
+        } catch FinanceStoreError.budgetReplacementRequiresConfirmation {
+            confirmsReplacement = true
         } catch {
             self.error = (error as? FinanceStoreError)?.errorDescription
                 ?? "No se pudo guardar la planificación. Inténtalo de nuevo."
+        }
+    }
+}
+
+private extension BudgetUpdateScope {
+    var title: LocalizedStringKey {
+        switch self {
+        case .currentMonthOnly: "Solo este mes"
+        case .untilNextRule: "Hasta la próxima regla"
+        case .replaceFutureRules: "Reemplazar reglas futuras"
+        }
+    }
+
+    var detail: LocalizedStringKey {
+        switch self {
+        case .currentMonthOnly: "Los demás meses mantienen su planificación."
+        case .untilNextRule: "Se aplica desde este mes hasta la próxima regla guardada. Si no hay otra, se repite cada mes."
+        case .replaceFutureRules: "Se aplica desde este mes y sustituye la planificación guardada desde esa fecha."
         }
     }
 }

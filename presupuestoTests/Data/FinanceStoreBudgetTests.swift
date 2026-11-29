@@ -55,7 +55,8 @@ struct FinanceStoreBudgetTests {
                                     firstHalfAmount: 99, secondHalfAmount: 0)
 
         try fixture.store.setBudget(categoryID: category.id, month: TestDates.storeDate(2024, 3),
-                                    firstHalfAmount: 20, secondHalfAmount: 30)
+                                    firstHalfAmount: 20, secondHalfAmount: 30,
+                                    scope: .replaceFutureRules, confirmedReplacement: true)
 
         #expect(fixture.store.limit(for: category.id, month: TestDates.storeDate()) == 1)
         #expect(fixture.store.limit(for: category.id, month: TestDates.storeDate(2024, 5)) == 50)

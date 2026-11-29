@@ -27,7 +27,7 @@ struct BudgetsScreen: View {
             BudgetCategorySection(summary: summary, kind: .expense,
                                   period: period, selected: $selected)
             Section {
-                Text("Los importes se repiten cada mes hasta cambiarlos. Cada quincena conserva su asignación, sin trasladar sobrantes ni excesos.")
+                Text("El alcance del cambio determina en qué meses se aplica. Cada quincena conserva su asignación, sin trasladar sobrantes ni excesos.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
         }

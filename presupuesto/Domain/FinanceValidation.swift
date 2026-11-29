@@ -5,6 +5,7 @@ nonisolated enum FinanceDomainError: LocalizedError {
     case invalidExchangeRate
     case missingExchangeRate
     case invalidBudgetAmount
+    case budgetReplacementRequiresConfirmation
     case invalidCategory
     case transferRequiresConsent
     case invalidParentCategory
@@ -22,6 +23,8 @@ nonisolated enum FinanceDomainError: LocalizedError {
             "Configura la tasa USD a DOP en Ajustes antes de guardar un presupuesto en dólares."
         case .invalidBudgetAmount:
             "Introduce un importe igual o mayor que cero, con hasta dos decimales, para cada quincena."
+        case .budgetReplacementRequiresConfirmation:
+            "Confirma el reemplazo de las planificaciones guardadas antes de continuar."
         case .invalidCategory:
             "Elige una categoría válida para este tipo de movimiento."
         case .transferRequiresConsent:
