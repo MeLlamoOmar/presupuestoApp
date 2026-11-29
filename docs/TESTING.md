@@ -80,3 +80,15 @@ La tabla cuenta llamadas a `ModelContext.fetch` en el código, con el almacén y
 | Guardar un movimiento idéntico | 4 | 0 | Ahora se omite también la llamada a `save` |
 
 Las operaciones con varias entidades consultan solo los tipos incluidos en el lote. Cada consulta por UUID agrupa hasta 400 identificadores. Cada lote con cambios efectivos ejecuta un solo `save`.
+
+## Agregaciones financieras por periodo
+
+`PeriodSummaryTests` compara los totales, la planificación, los importes por categoría y la visibilidad de las categorías archivadas con las consultas anteriores. Incluye los tres periodos, los límites entre meses y quincenas, presupuestos sin distribuir, una regla vencida que no reactiva la anterior, importes cero y una tasa histórica distinta de la tasa actual.
+
+Medición en macOS con Xcode 27.2 y configuración Debug. Cada fila muestra la mediana de tres ejecuciones sobre siete categorías y una quincena. Se compara el cálculo del mismo conjunto de resultados en memoria, incluida la visibilidad. La compilación, SwiftData y el renderizado quedan fuera de la medición. Los tiempos dependen de la distribución y del número de categorías.
+
+| Movimientos sintéticos | Consultas anteriores | Agregado compartido |
+| ---: | ---: | ---: |
+| 100 | 1,513 ms | 0,097 ms |
+| 1.000 | 15,852 ms | 0,553 ms |
+| 10.000 | 178,753 ms | 4,756 ms |

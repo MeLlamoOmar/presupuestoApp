@@ -7,6 +7,7 @@ struct BudgetsScreen: View {
     @State private var selected: FinanceCategory?
 
     var body: some View {
+        let summary = store.periodSummary(in: month, period: period)
         List {
             Section {
                 MonthPicker(month: $month)
@@ -19,11 +20,11 @@ struct BudgetsScreen: View {
                 Text(period.detail).font(.caption).foregroundStyle(.secondary)
             }
             Section("Resumen del periodo") {
-                BudgetSummaryCard(summary: store.budgetSummary(in: month, period: period))
+                BudgetSummaryCard(summary: summary.totals)
             }
-            BudgetCategorySection(store: store, kind: .income, month: month,
+            BudgetCategorySection(summary: summary, kind: .income,
                                   period: period, selected: $selected)
-            BudgetCategorySection(store: store, kind: .expense, month: month,
+            BudgetCategorySection(summary: summary, kind: .expense,
                                   period: period, selected: $selected)
             Section {
                 Text("Los importes se repiten cada mes hasta cambiarlos. Cada quincena conserva su asignación, sin trasladar sobrantes ni excesos.")
@@ -37,17 +38,16 @@ struct BudgetsScreen: View {
 }
 
 private struct BudgetCategorySection: View {
-    let store: FinanceStore
+    let summary: PeriodSummary
     let kind: MovementKind
-    let month: Date
     let period: BudgetPeriod
     @Binding var selected: FinanceCategory?
 
     var body: some View {
         Section(kind == .income ? "Ingresos esperados" : "Gastos presupuestados") {
-            let roots = store.budgetCategories(in: month, kind: kind)
+            let roots = summary.visibleCategories(kind: kind)
             ForEach(roots) { category in
-                BudgetCategoryGroup(store: store, category: category, month: month,
+                BudgetCategoryGroup(summary: summary, category: category,
                                     period: period, selected: $selected)
             }
         }
@@ -55,21 +55,21 @@ private struct BudgetCategorySection: View {
 }
 
 private struct BudgetCategoryGroup: View {
-    let store: FinanceStore
+    let summary: PeriodSummary
     let category: FinanceCategory
-    let month: Date
     let period: BudgetPeriod
     @Binding var selected: FinanceCategory?
 
     var body: some View {
-        let children = store.budgetCategories(in: month, parentID: category.id, kind: category.kind)
-        if store.children(of: category.id).isEmpty {
-            BudgetCategoryButton(store: store, category: category, month: month,
+        let children = summary.visibleCategories(parentID: category.id, kind: category.kind)
+        if summary.categories.children(of: category.id).isEmpty {
+            BudgetCategoryButton(summary: summary, category: category,
                                  period: period, selected: $selected)
         } else {
-            let rules = children.compactMap { store.budget(for: $0.id, month: month) }
+            let amounts = summary.amounts(for: category)
+            let rules = children.compactMap { summary.rules[$0.id] }
             let plannedCount = children.filter {
-                store.budget(for: $0.id, month: month)?.amount(for: period) != nil
+                summary.amounts(for: $0).planned != nil
             }.count
             DisclosureGroup {
                 if children.isEmpty {
@@ -77,17 +77,17 @@ private struct BudgetCategoryGroup: View {
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 ForEach(children) { child in
-                    BudgetCategoryButton(store: store, category: child, month: month,
+                    BudgetCategoryButton(summary: summary, category: child,
                                          period: period, selected: $selected)
                     .padding(.leading, 8)
                 }
             } label: {
                 VStack(alignment: .leading, spacing: 4) {
                     BudgetRow(category: category,
-                              actual: store.total(category.kind, in: month, categoryID: category.id, period: period),
-                              planned: store.limit(for: category.id, month: month, period: period),
+                              actual: amounts.actual,
+                              planned: amounts.planned,
                               pendingDistribution: rules.contains { !$0.isDistributed },
-                              appearance: store.appearance(for: category),
+                              appearance: summary.categories.appearance(for: category),
                               isGroup: true, isPartial: plannedCount < children.count)
                     Text(children.isEmpty ? "Sin subcategorías activas en este periodo" : plannedCount < children.count
                          ? "Total parcial · \(plannedCount) de \(children.count) subcategorías planificadas"
@@ -100,28 +100,28 @@ private struct BudgetCategoryGroup: View {
 }
 
 private struct BudgetCategoryButton: View {
-    let store: FinanceStore
+    let summary: PeriodSummary
     let category: FinanceCategory
-    let month: Date
     let period: BudgetPeriod
     @Binding var selected: FinanceCategory?
 
     var body: some View {
-        let rule = store.budget(for: category.id, month: month)
+        let rule = summary.rules[category.id]
+        let amounts = summary.amounts(for: category)
         Button { selected = category } label: {
             BudgetRow(category: category,
-                      actual: store.total(category.kind, in: month, categoryID: category.id, period: period),
-                      planned: store.limit(for: category.id, month: month, period: period),
+                      actual: amounts.actual,
+                      planned: amounts.planned,
                       pendingDistribution: rule.map { !$0.isDistributed } ?? false,
                       sourceAmount: rule?.sourceAmount(for: period),
                       sourceCurrency: rule?.currency ?? .dop,
                       exchangeRate: rule?.exchangeRate,
-                      appearance: store.appearance(for: category))
+                      appearance: summary.categories.appearance(for: category))
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .disabled(category.isArchived || !store.children(of: category.id).isEmpty)
+        .disabled(category.isArchived || !summary.categories.children(of: category.id).isEmpty)
         .accessibilityHint("Editar importes por quincena")
     }
 }

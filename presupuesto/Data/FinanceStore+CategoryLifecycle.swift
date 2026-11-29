@@ -71,10 +71,6 @@ extension FinanceStore {
     }
 
     func budgetCategories(in month: Date, parentID: UUID? = nil, kind: MovementKind) -> [FinanceCategory] {
-        data.categories.filter { category in
-            guard category.kind == kind && category.parentID == parentID else { return false }
-            return !category.isArchived || limit(for: category.id, month: month) != nil ||
-                total(kind, in: month, categoryID: category.id) != 0
-        }
+        periodSummary(in: month, period: .month).visibleCategories(parentID: parentID, kind: kind)
     }
 }

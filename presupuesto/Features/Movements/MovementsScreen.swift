@@ -9,16 +9,14 @@ struct MovementsScreen: View {
     @State private var deleting: Movement?
     @State private var error: String?
 
-    private var filtered: [Movement] {
-        store.movements(in: month).filter { movement in
-            let matchesCategory = categoryID.map {
-                store.categoryIDs(including: $0).contains(movement.categoryID)
-            } ?? true
-            return (kind == "all" || movement.kind.rawValue == kind) && matchesCategory
-        }
-    }
-
     var body: some View {
+        let index = CategoryIndex(store.data.categories)
+        let ids = categoryID.map { Set([$0] + index.children(of: $0).map(\.id)) }
+        let monthly = store.unsortedMovements(in: month)
+        let filtered = monthly.filter { movement in
+            (kind == "all" || movement.kind.rawValue == kind) &&
+                (ids?.contains(movement.categoryID) ?? true)
+        }.sorted(by: FinanceStore.movementOrder)
         List {
             Section { MonthPicker(month: $month) }
             Section {
@@ -29,18 +27,18 @@ struct MovementsScreen: View {
                 }
                 Picker("Categoría", selection: $categoryID) {
                     Text("Todas").tag(nil as UUID?)
-                    ForEach(store.orderedCategories()) { category in
-                        Text(store.categoryTitle(category.id)).tag(Optional(category.id))
+                    ForEach(index.roots.flatMap { [$0] + index.children(of: $0.id) }) { category in
+                        Text(index.title(category.id)).tag(Optional(category.id))
                     }
                 }
-                if let categoryID, !store.children(of: categoryID).isEmpty {
+                if let categoryID, !index.children(of: categoryID).isEmpty {
                     Text("Incluye los movimientos de todas sus subcategorías.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }
             Section("Historial") {
                 if filtered.isEmpty {
-                    if store.movements(in: month).isEmpty {
+                    if monthly.isEmpty {
                         ContentUnavailableView("Sin movimientos", systemImage: "list.bullet.rectangle",
                             description: Text("Añade un ingreso o gasto para comenzar."))
                     } else {
@@ -55,9 +53,9 @@ struct MovementsScreen: View {
                 }
                 ForEach(filtered) { movement in
                     Button { editing = movement } label: {
-                        MovementRow(movement: movement, category: store.category(movement.categoryID),
-                                    categoryTitle: store.categoryTitle(movement.categoryID),
-                                    appearance: store.category(movement.categoryID).map { store.appearance(for: $0) })
+                        MovementRow(movement: movement, category: index.byID[movement.categoryID],
+                                    categoryTitle: index.title(movement.categoryID),
+                                    appearance: index.byID[movement.categoryID].map { index.appearance(for: $0) })
                     }
                     .buttonStyle(.plain)
                     .swipeActions {

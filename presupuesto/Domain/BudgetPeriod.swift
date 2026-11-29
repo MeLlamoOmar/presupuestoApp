@@ -52,3 +52,11 @@ nonisolated struct BudgetSummary {
     var actualBalance: Decimal { actualIncome - actualExpense }
     var isPartial: Bool { unplannedCount > 0 || pendingDistributionCount > 0 }
 }
+
+nonisolated struct CategoryPeriodAmounts {
+    var actual: Decimal = 0
+    var planned: Decimal?
+
+    var remaining: Decimal? { planned.map { max(0, $0 - actual) } }
+    var excess: Decimal? { planned.map { max(0, actual - $0) } }
+}

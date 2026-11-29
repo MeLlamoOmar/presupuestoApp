@@ -7,15 +7,16 @@ struct DashboardScreen: View {
     @State private var editing: Movement?
 
     var body: some View {
+        let period = store.periodSummary(in: month, period: .month)
+        let summary = period.totals
         List {
             Section { MonthPicker(month: $month) }
             Section {
-                BalanceCard(income: store.total(.income, in: month),
-                            expense: store.total(.expense, in: month))
+                BalanceCard(income: summary.actualIncome,
+                            expense: summary.actualExpense)
                 .listRowBackground(Color.teal.opacity(0.1))
             }
             Section("Presupuesto") {
-                let summary = store.budgetSummary(in: month, period: .month)
                 Button(action: showBudgets) {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(summary.isPartial ? "Planificación parcial" : "Saldo planificado")
@@ -38,9 +39,9 @@ struct DashboardScreen: View {
                 }
                 ForEach(recent) { movement in
                     Button { editing = movement } label: {
-                        MovementRow(movement: movement, category: store.category(movement.categoryID),
-                                    categoryTitle: store.categoryTitle(movement.categoryID),
-                                    appearance: store.category(movement.categoryID).map { store.appearance(for: $0) })
+                        MovementRow(movement: movement, category: period.categories.byID[movement.categoryID],
+                                    categoryTitle: period.categories.title(movement.categoryID),
+                                    appearance: period.categories.byID[movement.categoryID].map { period.categories.appearance(for: $0) })
                     }
                     .buttonStyle(.plain)
                 }
