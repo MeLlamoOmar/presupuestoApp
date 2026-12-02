@@ -5,47 +5,57 @@ struct RootTabView: View {
     @State private var month = Date()
     @State private var showNew = false
     @State private var showCategories = false
-    @State private var selectedTab = 0
+    @State private var path: [Destination] = []
+
+    private enum Destination: Hashable {
+        case movements, budgets, settings
+    }
 
     var body: some View {
-        TabView(selection: $selectedTab) {
-            NavigationStack {
-                DashboardScreen(store: store, month: $month, showBudgets: { selectedTab = 2 })
-                    .navigationTitle("Mis finanzas")
-                    .toolbar {
-                        ToolbarItem(placement: .primaryAction) {
-                            Button("Añadir", systemImage: "plus") { showNew = true }
-                        }
-                        ToolbarItem(placement: .secondaryAction) {
-                            Button("Categorías", systemImage: "tag") { showCategories = true }
-                        }
+        NavigationStack(path: $path) {
+            DashboardScreen(store: store, month: $month,
+                showBudgets: { path.append(.budgets) },
+                showMovements: { path.append(.movements) },
+                addMovement: { showNew = true })
+                .toolbar {
+                    ToolbarItem(placement: .navigation) {
+                        Button("Ajustes", systemImage: "gearshape") { path.append(.settings) }
+                            .labelStyle(.iconOnly)
+                            .buttonBorderShape(.circle)
                     }
-            }
-            .tabItem { Label("Inicio", systemImage: "chart.pie.fill") }
-            .tag(0)
-            NavigationStack {
-                MovementsScreen(store: store, month: $month)
-                    .navigationTitle("Movimientos")
-                    .toolbar {
-                        Button("Añadir", systemImage: "plus") { showNew = true }
-                    }
-            }
-            .tabItem { Label("Movimientos", systemImage: "arrow.up.arrow.down") }
-            .tag(1)
-            NavigationStack {
-                BudgetsScreen(store: store, month: $month)
-                    .navigationTitle("Presupuestos")
-                    .toolbar {
+                    ToolbarItem(placement: .primaryAction) {
                         Button("Categorías", systemImage: "tag") { showCategories = true }
+                            .labelStyle(.iconOnly)
+                            .buttonBorderShape(.circle)
                     }
-            }
-            .tabItem { Label("Presupuestos", systemImage: "chart.bar.fill") }
-            .tag(2)
-            NavigationStack {
-                SettingsScreen(store: store)
-            }
-            .tabItem { Label("Ajustes", systemImage: "gearshape.fill") }
-            .tag(3)
+                }
+                .navigationDestination(for: Destination.self) { destination in
+                    switch destination {
+                    case .movements:
+                        MovementsScreen(store: store, month: $month)
+                            .navigationTitle("Movimientos")
+                            #if os(iOS)
+                            .navigationBarTitleDisplayMode(.large)
+                            #endif
+                            .toolbar {
+                                Button("Añadir", systemImage: "plus") { showNew = true }
+                            }
+                    case .budgets:
+                        BudgetsScreen(store: store, month: $month)
+                            .navigationTitle("Presupuestos")
+                            #if os(iOS)
+                            .navigationBarTitleDisplayMode(.large)
+                            #endif
+                            .toolbar {
+                                Button("Categorías", systemImage: "tag") { showCategories = true }
+                            }
+                    case .settings:
+                        SettingsScreen(store: store)
+                            #if os(iOS)
+                            .navigationBarTitleDisplayMode(.large)
+                            #endif
+                    }
+                }
         }
         .tint(.teal)
         .environment(\.locale, Locale(identifier: "es_DO"))

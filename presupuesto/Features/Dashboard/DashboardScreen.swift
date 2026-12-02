@@ -4,6 +4,8 @@ struct DashboardScreen: View {
     let store: FinanceStore
     @Binding var month: Date
     var showBudgets: () -> Void = {}
+    var showMovements: () -> Void = {}
+    var addMovement: () -> Void = {}
     @State private var editing: Movement?
 
     var body: some View {
@@ -51,17 +53,25 @@ struct DashboardScreen: View {
                     .font(.footnote).foregroundStyle(.secondary)
             }
         }
+        .navigationTitle("")
+        #if os(iOS)
+        .navigationBarTitleDisplayMode(.inline)
+        #endif
+        .safeAreaInset(edge: .bottom, alignment: .center, spacing: 0) {
+            DashboardQuickActions(showMovements: showMovements,
+                                  addMovement: addMovement, showBudgets: showBudgets)
+                .padding(.vertical, 8)
+        }
         .sheet(item: $editing) { MovementEditor(store: store, movement: $0, initialDate: month) }
     }
 }
 
 #Preview("Inicio") {
-    @Previewable @State var store = FinanceStore.preview()
+    @Previewable @State var store = BudgetPreviewData.makeStore()
     @Previewable @State var month = Date()
 
     NavigationStack {
         DashboardScreen(store: store, month: $month)
-            .navigationTitle("Mis finanzas")
     }
     .tint(.teal)
     .environment(\.locale, Locale(identifier: "es_DO"))
